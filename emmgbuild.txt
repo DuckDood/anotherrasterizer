@@ -4,6 +4,9 @@ dir build
 compiler ${CC}
 linker ${CC}
 
+srcflag -Iinclude
+
+buildflag -lm
 buildflag -lSDL3
 
 src main.c
