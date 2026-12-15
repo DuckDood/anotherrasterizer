@@ -4,6 +4,10 @@ typedef float vec2 __attribute__ ((vector_size(sizeof(float) * 2)));
 typedef float vec3 __attribute__ ((vector_size(sizeof(float) * 4)));
 typedef float vec4 __attribute__ ((vector_size(sizeof(float) * 4)));
 
+#define VEC2(x,y) (vec2){x, y}
+#define VEC3(x,y,z) (vec3){x, y, z}
+#define VEC4(x,y,z,w) (vec4){x, y, z, w}
+
 #define DOT2(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1])
 #define DOT3(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2])
 #define DOT4(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2] + (a)[3] * (b)[3])
