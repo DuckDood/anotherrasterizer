@@ -93,7 +93,7 @@ bool inside_tri(vec2 a, vec2 b, vec2 c, vec2 p) {
 	float area_bcp = tri_area(b, c, p);
 	float area_cap = tri_area(c, a, p);
 
-	return (area_abp >= 0) == (area_bcp >= 0) && (area_abp >= 0) == (area_cap >= 0);
+	return (area_abp >= 0) && (area_bcp >= 0) && (area_cap >= 0);
 }
 
 
@@ -106,8 +106,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
 
 	vec2 a = VEC2(0.1, 0.2);
-	vec2 c = VEC2(0.9, 0.6);
 	vec2 b = VEC2(0.2, 0.8);
+	vec2 c = VEC2(0.9, 0.6);
 
 	int pitch32 = pitch / sizeof(uint32_t);
 	for(int y = 0; y < state->screen_texture->h; ++y) {
