@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 
 #define SDL_MAIN_USE_CALLBACKS 1
@@ -78,6 +79,23 @@ uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
 }
 
+vec2 perpendicular(vec2 v) {
+	return VEC2(v[1], -v[0]);
+}
+
+float tri_area(vec2 a, vec2 b, vec2 c) {
+	return DOT2(perpendicular(b-a), c-a) * 0.5;
+}
+
+
+bool inside_tri(vec2 a, vec2 b, vec2 c, vec2 p) {
+	float area_abp = tri_area(a, b, p);
+	float area_bcp = tri_area(b, c, p);
+	float area_cap = tri_area(c, a, p);
+
+	return (area_abp >= 0) == (area_bcp >= 0) && (area_abp >= 0) == (area_cap >= 0);
+}
+
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
 	struct progstate *state = appstate;
@@ -87,9 +105,16 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int pitch;
 	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
 
+	vec2 a = VEC2(0.1, 0.2);
+	vec2 c = VEC2(0.9, 0.6);
+	vec2 b = VEC2(0.2, 0.8);
+
 	int pitch32 = pitch / sizeof(uint32_t);
-	for(int i = 0; i < pitch32 * state->screen_texture->h; ++i) {
-		pixels[i] = pack_color32(255 * ((i/8 + i / pitch32 / 8 % 2) % 2), 0, 255 * ((i/8 + i / pitch32 / 8 % 2) % 2), 255);
+	for(int y = 0; y < state->screen_texture->h; ++y) {
+		for(int x = 0; x < state->screen_texture->w; ++x) {
+			vec2 position = VEC2((float)x / (state->screen_texture->w-1.), (float)y / (state->screen_texture->h-1.));
+			pixels[y * pitch32 + x] = pack_color32(255 * inside_tri(a, b, c, position), 0, 0, 255);
+		}
 	}
 
 	SDL_UnlockTexture(state->screen_texture);
