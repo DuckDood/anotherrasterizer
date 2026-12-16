@@ -103,24 +103,56 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	uint32_t *pixels;
 	int pitch;
 	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
+	int pitch32 = pitch / sizeof(uint32_t);
 
-	vec3 vert_data[] = { // cube
+	vec3 vert_data[] = { // two faces
 		// front face
 		{-0.5, 0.5,  0.5},
 		{-0.5, -0.5,  0.5},
 		{0.5, -0.5,  0.5},
+
+		{-0.5, 0.5,  0.5},
+		{0.5, -0.5,  0.5},
+		{0.5, 0.5,  0.5},
+
+		// back face
+		{0.5, -0.5,  -0.5},
+		{-0.5, -0.5,  -0.5},
+		{-0.5, 0.5,  -0.5},
+
+		{0.5, 0.5,  -0.5},
+		{0.5, -0.5,  -0.5},
+		{-0.5, 0.5,  -0.5},
 	};
-	int vert_count;
+	int vert_count = 12;
 
-	vec2 a = XY(vert_data[0]);
-	vec2 b = XY(vert_data[1]);
-	vec2 c = XY(vert_data[2]);
 
-	int pitch32 = pitch / sizeof(uint32_t);
-	for(int y = 0; y < state->screen_texture->h; ++y) {
+	/*for(int y = 0; y < state->screen_texture->h; ++y) {
 		for(int x = 0; x < state->screen_texture->w; ++x) {
 			vec2 position = VEC2((float)x / (state->screen_texture->w-1.), (float)(state->screen_texture->h - y - 1) / (state->screen_texture->h-1.)) * 2 - 1;
 			pixels[y * pitch32 + x] = pack_color32(255 * inside_tri(a, b, c, position), 0, 0, 255);
+		}
+	}*/
+	for(int i = 0; i < vert_count; i+=3) {
+		vec2 screen_dimensions = VEC2(state->screen_texture->w, state->screen_texture->h);
+		vec2 vertex1 = (XY(vert_data[i + 0]) * 0.5 + 0.5) * screen_dimensions;
+		vec2 vertex2 = (XY(vert_data[i + 1]) * 0.5 + 0.5) * screen_dimensions;
+		vec2 vertex3 = (XY(vert_data[i + 2]) * 0.5 + 0.5) * screen_dimensions;
+
+		vec2 min_coordinate = VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3)));
+		vec2 max_coordinate = VEC2(fmax(fmax(X(vertex1), X(vertex2)), X(vertex3)), fmax(fmax(Y(vertex1), Y(vertex2)), Y(vertex3)));
+
+
+		for(int y = Y(min_coordinate); y <= Y(max_coordinate); ++y) {
+			for(int x = X(min_coordinate); x <= X(max_coordinate); ++x) {
+				if(inside_tri(vertex1, vertex2, vertex3, VEC2(x,y))) {
+					srand(i);
+					float r = rand() / (double)RAND_MAX;
+					float g = rand() / (double)RAND_MAX;
+					float b = rand() / (double)RAND_MAX;
+					pixels[y * pitch32 + x] = pack_color32(r * 255, g * 255, b * 255, 255);
+				}
+			}
 		}
 	}
 
