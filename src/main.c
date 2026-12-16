@@ -112,8 +112,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int pitch32 = pitch / sizeof(uint32_t);
 	for(int y = 0; y < state->screen_texture->h; ++y) {
 		for(int x = 0; x < state->screen_texture->w; ++x) {
-			vec2 position = VEC2((float)x / (state->screen_texture->w-1.), (float)y / (state->screen_texture->h-1.));
-			pixels[y * pitch32 + x] = pack_color32(255 * inside_tri(a, b, c, position), 0, 0, 255);
+			vec2 position = VEC2((float)x / (state->screen_texture->w-1.), (float)(state->screen_texture->h - y - 1) / (state->screen_texture->h-1.));
+			//pixels[y * pitch32 + x] = pack_color32(255 * inside_tri(a, b, c, position), 0, 0, 255);
+			pixels[y * pitch32 + x] = pack_color32(position[0] * 255, position[1] * 255, 0, 255);
 		}
 	}
 
