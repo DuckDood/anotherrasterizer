@@ -140,3 +140,27 @@ mat4 gen_inverse_transformation_matrix(vec3 position, vec3 rotation, vec3 scale)
 	//return m4_m4_mul(gen_translation_matrix(position), m4_m4_mul(gen_rotation_matrix(rotation[1], rotation[0], rotation[2]), gen_scale_matrix(scale)));
 	return m4_m4_mul(gen_scale_matrix(1/scale), m4_m4_mul(transpose(gen_rotation_matrix(rotation[1], rotation[0], rotation[2])), gen_translation_matrix(-position)));
 }
+
+mat4 gen_perspective_matrix(float fov, float aspect_ratio, float near_clip_dist, float far_clip_dist) { 
+	return construct_mat4_cm((float[16]){
+		1/(aspect_ratio*tan(fov/2)),
+		0,
+		0,
+		0,
+
+		0,
+		1/(tan(fov/2)),
+		0,
+		0,
+
+		0,
+		0,
+		-((far_clip_dist+near_clip_dist)/(far_clip_dist-near_clip_dist)),
+		-1,
+
+		0,
+		0,
+		-((2*far_clip_dist*near_clip_dist)/(far_clip_dist-near_clip_dist)),
+		0,
+		});
+}

@@ -33,6 +33,8 @@ typedef struct {
 #define Y(a) (a[1])
 #define Z(a) (a[2])
 
+#define W(a) (a[3])
+
 
 
 mat4 m4_m4_mul(mat4 x, mat4 y); 
@@ -54,3 +56,5 @@ mat4 gen_translation_matrix(vec3 pos);
 mat4 gen_transformation_matrix(vec3 position, vec3 rotation, vec3 scale);
 
 mat4 gen_inverse_transformation_matrix(vec3 position, vec3 rotation, vec3 scale);
+
+mat4 gen_perspective_matrix(float fov, float aspect_ratio, float near_clip_dist, float far_clip_dist);
