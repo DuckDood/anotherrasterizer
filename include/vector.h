@@ -14,6 +14,9 @@ typedef struct {
 
 #define VEC4_V3(x,w) (vec4){(x)[0], (x)[1], (x)[2], w}
 
+#define MIN2(a, b) VEC2(fmin((a)[0], (b)[0]), fmin((a)[1], (b)[1]))
+#define MAX2(a, b) VEC2(fmax((a)[0], (b)[0]), fmax((a)[1], (b)[1]))
+
 
 #define DOT2(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1])
 #define DOT3(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2])
@@ -29,6 +32,8 @@ typedef struct {
 
 #define Y(a) (a[1])
 #define Z(a) (a[2])
+
+
 
 mat4 m4_m4_mul(mat4 x, mat4 y); 
 
