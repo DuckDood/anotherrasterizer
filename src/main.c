@@ -104,6 +104,11 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int pitch;
 	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
 	int pitch32 = pitch / sizeof(uint32_t);
+	for(int y = 0; y < state->screen_texture->h; ++y) {
+		for(int x = 0; x < state->screen_texture->w; ++x) {
+			pixels[y * pitch32 + x] = pack_color32(0, 0, 0, 255);
+		}
+	}
 
 	vec3 vert_data[] = { // two faces
 		// front face
@@ -141,15 +146,15 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 		vec2 min_coordinate = VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3)));
 		vec2 max_coordinate = VEC2(fmax(fmax(X(vertex1), X(vertex2)), X(vertex3)), fmax(fmax(Y(vertex1), Y(vertex2)), Y(vertex3)));
+		srand(i);
+		float r = rand() / (double)RAND_MAX;
+		float g = rand() / (double)RAND_MAX;
+		float b = rand() / (double)RAND_MAX;
 
 
 		for(int y = Y(min_coordinate); y <= Y(max_coordinate); ++y) {
 			for(int x = X(min_coordinate); x <= X(max_coordinate); ++x) {
 				if(inside_tri(vertex1, vertex2, vertex3, VEC2(x,y))) {
-					srand(i);
-					float r = rand() / (double)RAND_MAX;
-					float g = rand() / (double)RAND_MAX;
-					float b = rand() / (double)RAND_MAX;
 					pixels[y * pitch32 + x] = pack_color32(r * 255, g * 255, b * 255, 255);
 				}
 			}
