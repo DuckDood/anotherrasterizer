@@ -195,14 +195,31 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int vert_count = 36;
 
 
-	//mat4 rotation_matrix = gen_rotation_matrix(SDL_GetTicks() / 1000., SDL_GetTicks() / 2000., 0);
 	mat4 rotation_matrix = gen_transformation_matrix(state->cube_position, VEC3(SDL_GetTicks() / 2000., SDL_GetTicks() / 1000., 0), VEC3(1,1,1));
 	for(int i = 0; i < vert_count; i+=3) {
 
 		vec2 screen_dimensions = VEC2(state->screen_texture->w-1, state->screen_texture->h-1);
-		vec2 vertex1 = (XY(m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 0], 1))) * 0.5 + 0.5) * screen_dimensions;
-		vec2 vertex2 = (XY(m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 1], 1))) * 0.5 + 0.5) * screen_dimensions;
-		vec2 vertex3 = (XY(m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 2], 1))) * 0.5 + 0.5) * screen_dimensions;
+
+		vec4 transformed_vertex1 = m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 0], 1));
+		vec4 transformed_vertex2 = m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 1], 1));
+		vec4 transformed_vertex3 = m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 2], 1));
+
+
+
+		float min_z = fmin(fmin(Z(transformed_vertex1), Z(transformed_vertex2)), Z(transformed_vertex3));
+		printf("minz: %f\n", min_z);
+		if(min_z < 0) {
+			continue;
+		}
+
+		transformed_vertex1 /= Z(transformed_vertex1);
+		transformed_vertex2 /= Z(transformed_vertex2);
+		transformed_vertex3 /= Z(transformed_vertex3);
+
+
+		vec2 vertex1 = (XY(transformed_vertex1) * 0.5 + 0.5) * screen_dimensions;
+		vec2 vertex2 = (XY(transformed_vertex2) * 0.5 + 0.5) * screen_dimensions;
+		vec2 vertex3 = (XY(transformed_vertex3) * 0.5 + 0.5) * screen_dimensions;
 
 		vec2 min_coordinate = MAX2(VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3))), VEC2(0,0));
 		vec2 max_coordinate = MIN2(VEC2(fmax(fmax(X(vertex1), X(vertex2)), X(vertex3)), fmax(fmax(Y(vertex1), Y(vertex2)), Y(vertex3))), screen_dimensions);
