@@ -87,7 +87,6 @@ float tri_area(vec2 a, vec2 b, vec2 c) {
 	return DOT2(perpendicular(b-a), c-a) * 0.5;
 }
 
-
 bool inside_tri(vec2 a, vec2 b, vec2 c, vec2 p) {
 	float area_abp = tri_area(a, b, p);
 	float area_bcp = tri_area(b, c, p);
@@ -105,16 +104,16 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int pitch;
 	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
 
-	vec2 a = VEC2(0.1, 0.2);
-	vec2 b = VEC2(0.2, 0.8);
-	vec2 c = VEC2(0.9, 0.6);
+
+	vec2 a = VEC2(0.1, 0.6);
+	vec2 b = VEC2(0.5, -0.2);
+	vec2 c = VEC2(-0.5, -0.5);
 
 	int pitch32 = pitch / sizeof(uint32_t);
 	for(int y = 0; y < state->screen_texture->h; ++y) {
 		for(int x = 0; x < state->screen_texture->w; ++x) {
-			vec2 position = VEC2((float)x / (state->screen_texture->w-1.), (float)(state->screen_texture->h - y - 1) / (state->screen_texture->h-1.));
-			//pixels[y * pitch32 + x] = pack_color32(255 * inside_tri(a, b, c, position), 0, 0, 255);
-			pixels[y * pitch32 + x] = pack_color32(position[0] * 255, position[1] * 255, 0, 255);
+			vec2 position = VEC2((float)x / (state->screen_texture->w-1.), (float)(state->screen_texture->h - y - 1) / (state->screen_texture->h-1.)) * 2 - 1;
+			pixels[y * pitch32 + x] = pack_color32(255 * inside_tri(a, b, c, position), 0, 0, 255);
 		}
 	}
 
