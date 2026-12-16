@@ -97,6 +97,7 @@ bool inside_tri(vec2 a, vec2 b, vec2 c, vec2 p) {
 
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
+	uint64_t start_time = SDL_GetTicksNS();
 	struct progstate *state = appstate;
 
 	SDL_RenderClear(state->renderer);
@@ -138,11 +139,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			pixels[y * pitch32 + x] = pack_color32(255 * inside_tri(a, b, c, position), 0, 0, 255);
 		}
 	}*/
+	mat4 rotation_matrix = gen_rotation_matrix(SDL_GetTicks() / 1000., 0, 0);
 	for(int i = 0; i < vert_count; i+=3) {
 		vec2 screen_dimensions = VEC2(state->screen_texture->w, state->screen_texture->h);
-		vec2 vertex1 = (XY(vert_data[i + 0]) * 0.5 + 0.5) * screen_dimensions;
-		vec2 vertex2 = (XY(vert_data[i + 1]) * 0.5 + 0.5) * screen_dimensions;
-		vec2 vertex3 = (XY(vert_data[i + 2]) * 0.5 + 0.5) * screen_dimensions;
+		vec2 vertex1 = (XY(m4_v4_mul(rotation_matrix,vert_data[i + 0])) * 0.5 + 0.5) * screen_dimensions;
+		vec2 vertex2 = (XY(m4_v4_mul(rotation_matrix,vert_data[i + 1])) * 0.5 + 0.5) * screen_dimensions;
+		vec2 vertex3 = (XY(m4_v4_mul(rotation_matrix,vert_data[i + 2])) * 0.5 + 0.5) * screen_dimensions;
 
 		vec2 min_coordinate = VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3)));
 		vec2 max_coordinate = VEC2(fmax(fmax(X(vertex1), X(vertex2)), X(vertex3)), fmax(fmax(Y(vertex1), Y(vertex2)), Y(vertex3)));
@@ -166,5 +168,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	SDL_RenderTexture(state->renderer, state->screen_texture, NULL, NULL);
 	SDL_RenderPresent(state->renderer);
+
+	printf("\rframetime : %fms", (SDL_GetTicksNS() - start_time) / 1000000.);
+	fflush(stdout);
 	return SDL_APP_CONTINUE;
 }

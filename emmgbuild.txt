@@ -10,6 +10,7 @@ buildflag -lm
 buildflag -lSDL3
 
 src main.c
+src vector.c
 
 build rasterizer
 

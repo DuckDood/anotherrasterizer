@@ -4,6 +4,10 @@ typedef float vec2 __attribute__ ((vector_size(sizeof(float) * 2)));
 typedef float vec3 __attribute__ ((vector_size(sizeof(float) * 4)));
 typedef float vec4 __attribute__ ((vector_size(sizeof(float) * 4)));
 
+typedef struct {
+	vec4 columns[4];
+} mat4;
+
 #define VEC2(x,y) (vec2){x, y}
 #define VEC3(x,y,z) (vec3){x, y, z}
 #define VEC4(x,y,z,w) (vec4){x, y, z, w}
@@ -23,3 +27,22 @@ typedef float vec4 __attribute__ ((vector_size(sizeof(float) * 4)));
 #define Y(a) (a[1])
 #define Z(a) (a[2])
 
+mat4 m4_m4_mul(mat4 x, mat4 y); 
+
+vec4 m4_v4_mul(mat4 m, vec4 v);
+
+mat4 transpose(mat4 mat);
+
+mat4 construct_mat4_cm(float array[16]);
+
+mat4 construct_mat4_rm(float array[16]);
+
+mat4 gen_rotation_matrix(float yaw, float pitch, float roll);
+
+mat4 gen_scale_matrix(vec3 scale);
+
+mat4 gen_translation_matrix(vec3 pos);
+
+mat4 gen_transformation_matrix(vec3 position, vec3 rotation, vec3 scale);
+
+mat4 gen_inverse_transformation_matrix(vec3 position, vec3 rotation, vec3 scale);
