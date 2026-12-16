@@ -12,6 +12,9 @@ typedef struct {
 #define VEC3(x,y,z) (vec3){x, y, z}
 #define VEC4(x,y,z,w) (vec4){x, y, z, w}
 
+#define VEC4_V3(x,w) (vec4){(x)[0], (x)[1], (x)[2], w}
+
+
 #define DOT2(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1])
 #define DOT3(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2])
 #define DOT4(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2] + (a)[3] * (b)[3])
