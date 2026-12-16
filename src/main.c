@@ -15,6 +15,8 @@ struct progstate {
 	SDL_Window *window;
 	SDL_Renderer *renderer;
 	SDL_Texture *screen_texture;
+
+	vec3 cube_position;
 };
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
@@ -40,6 +42,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		fprintf(stderr, "Failed to create screen_texture: %s\n", SDL_GetError());
 		goto terminate;
 	}
+
+	state->cube_position = VEC3(0, 0, 0);
 
 
 
@@ -100,7 +104,28 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	uint64_t start_time = SDL_GetTicksNS();
 	struct progstate *state = appstate;
 
-	SDL_RenderClear(state->renderer);
+	const bool *keyboard_state = SDL_GetKeyboardState(NULL);
+
+	if(keyboard_state[SDL_SCANCODE_UP]) {
+		Y(state->cube_position) += 0.1;
+	}
+	if(keyboard_state[SDL_SCANCODE_DOWN]) {
+		Y(state->cube_position) -= 0.1;
+	}
+	if(keyboard_state[SDL_SCANCODE_RIGHT]) {
+		X(state->cube_position) += 0.1;
+	}
+	if(keyboard_state[SDL_SCANCODE_LEFT]) {
+		X(state->cube_position) -= 0.1;
+	}
+	if(keyboard_state[SDL_SCANCODE_COMMA]) {
+		Z(state->cube_position) += 0.1;
+	}
+	if(keyboard_state[SDL_SCANCODE_PERIOD]) {
+		Z(state->cube_position) -= 0.1;
+	}
+
+
 	uint32_t *pixels;
 	int pitch;
 	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
@@ -170,21 +195,19 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int vert_count = 36;
 
 
-	/*for(int y = 0; y < state->screen_texture->h; ++y) {
-		for(int x = 0; x < state->screen_texture->w; ++x) {
-			vec2 position = VEC2((float)x / (state->screen_texture->w-1.), (float)(state->screen_texture->h - y - 1) / (state->screen_texture->h-1.)) * 2 - 1;
-			pixels[y * pitch32 + x] = pack_color32(255 * inside_tri(a, b, c, position), 0, 0, 255);
-		}
-	}*/
-	mat4 rotation_matrix = gen_rotation_matrix(SDL_GetTicks() / 1000., SDL_GetTicks() / 2000., 0);
+	//mat4 rotation_matrix = gen_rotation_matrix(SDL_GetTicks() / 1000., SDL_GetTicks() / 2000., 0);
+	mat4 rotation_matrix = gen_transformation_matrix(state->cube_position, VEC3(SDL_GetTicks() / 2000., SDL_GetTicks() / 1000., 0), VEC3(1,1,1));
 	for(int i = 0; i < vert_count; i+=3) {
-		vec2 screen_dimensions = VEC2(state->screen_texture->w, state->screen_texture->h);
-		vec2 vertex1 = (XY(m4_v4_mul(rotation_matrix,vert_data[i + 0])) * 0.5 + 0.5) * screen_dimensions;
-		vec2 vertex2 = (XY(m4_v4_mul(rotation_matrix,vert_data[i + 1])) * 0.5 + 0.5) * screen_dimensions;
-		vec2 vertex3 = (XY(m4_v4_mul(rotation_matrix,vert_data[i + 2])) * 0.5 + 0.5) * screen_dimensions;
 
-		vec2 min_coordinate = VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3)));
-		vec2 max_coordinate = VEC2(fmax(fmax(X(vertex1), X(vertex2)), X(vertex3)), fmax(fmax(Y(vertex1), Y(vertex2)), Y(vertex3)));
+		vec2 screen_dimensions = VEC2(state->screen_texture->w-1, state->screen_texture->h-1);
+		vec2 vertex1 = (XY(m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 0], 1))) * 0.5 + 0.5) * screen_dimensions;
+		vec2 vertex2 = (XY(m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 1], 1))) * 0.5 + 0.5) * screen_dimensions;
+		vec2 vertex3 = (XY(m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 2], 1))) * 0.5 + 0.5) * screen_dimensions;
+
+		vec2 min_coordinate = MAX2(VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3))), VEC2(0,0));
+		vec2 max_coordinate = MIN2(VEC2(fmax(fmax(X(vertex1), X(vertex2)), X(vertex3)), fmax(fmax(Y(vertex1), Y(vertex2)), Y(vertex3))), screen_dimensions);
+
+
 		srand(i);
 		float r = rand() / (double)RAND_MAX;
 		float g = rand() / (double)RAND_MAX;
