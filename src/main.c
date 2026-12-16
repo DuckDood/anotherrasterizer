@@ -92,9 +92,9 @@ float tri_area(vec2 a, vec2 b, vec2 c) {
 }
 
 bool inside_tri(vec2 a, vec2 b, vec2 c, vec2 p) {
-	float area_abp = tri_area(a, b, p);
-	float area_bcp = tri_area(b, c, p);
-	float area_cap = tri_area(c, a, p);
+	float area_abp = tri_area(b, a, p);
+	float area_bcp = tri_area(c, b, p);
+	float area_cap = tri_area(a, c, p);
 
 	return (area_abp >= 0) && (area_bcp >= 0) && (area_cap >= 0);
 }
@@ -196,25 +196,29 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 
 	mat4 rotation_matrix = gen_transformation_matrix(state->cube_position, VEC3(SDL_GetTicks() / 2000., SDL_GetTicks() / 1000., 0), VEC3(1,1,1));
+	mat4 perspective_matrix = gen_perspective_matrix(3.141/2/2, 800./600, 0.1, 1000);
 	for(int i = 0; i < vert_count; i+=3) {
 
 		vec2 screen_dimensions = VEC2(state->screen_texture->w-1, state->screen_texture->h-1);
 
-		vec4 transformed_vertex1 = m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 0], 1));
-		vec4 transformed_vertex2 = m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 1], 1));
-		vec4 transformed_vertex3 = m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 2], 1));
+		vec4 transformed_vertex1 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 0], 1)));
+		vec4 transformed_vertex2 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 1], 1)));
+		vec4 transformed_vertex3 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 2], 1)));
 
+
+		transformed_vertex1 /= W(transformed_vertex1);
+		transformed_vertex2 /= W(transformed_vertex2);
+		transformed_vertex3 /= W(transformed_vertex3);
+
+		printf("z: %f, w: %f\n", Z(transformed_vertex1), W(transformed_vertex1));
 
 
 		float min_z = fmin(fmin(Z(transformed_vertex1), Z(transformed_vertex2)), Z(transformed_vertex3));
-		printf("minz: %f\n", min_z);
-		if(min_z < 0) {
+		float max_z = fmax(fmax(Z(transformed_vertex1), Z(transformed_vertex2)), Z(transformed_vertex3));
+		if(min_z < -1 || max_z > 1) {
 			continue;
 		}
 
-		transformed_vertex1 /= Z(transformed_vertex1);
-		transformed_vertex2 /= Z(transformed_vertex2);
-		transformed_vertex3 /= Z(transformed_vertex3);
 
 
 		vec2 vertex1 = (XY(transformed_vertex1) * 0.5 + 0.5) * screen_dimensions;
