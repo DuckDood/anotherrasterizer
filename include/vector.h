@@ -15,3 +15,11 @@ typedef float vec4 __attribute__ ((vector_size(sizeof(float) * 4)));
 #define MAG2(a) (sqrt(DOT2(a,a)))
 #define MAG3(a) (sqrt(DOT3(a,a)))
 #define MAG4(a) (sqrt(DOT4(a,a)))
+
+#define X(a) (a[0])
+#define XY(a) VEC2(a[0], a[1])
+#define XYZ(a) VEC3(a[0], a[1], a[2])
+
+#define Y(a) (a[1])
+#define Z(a) (a[2])
+
