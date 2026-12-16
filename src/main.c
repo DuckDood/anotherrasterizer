@@ -129,8 +129,45 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		{0.5, 0.5,  -0.5},
 		{0.5, -0.5,  -0.5},
 		{-0.5, 0.5,  -0.5},
+
+
+		// left face
+		{-0.5,  0.5, -0.5},
+		{-0.5,  -0.5, -0.5},
+		{-0.5,  -0.5, 0.5},
+
+		{-0.5,  -0.5, 0.5},
+		{-0.5,  0.5, 0.5},
+		{-0.5,  0.5, -0.5},
+
+		// right face
+		{0.5,  -0.5, 0.5},
+		{0.5,  -0.5, -0.5},
+		{0.5,  0.5, -0.5},
+
+		{0.5,  0.5, -0.5},
+		{0.5,  0.5, 0.5},
+		{0.5,  -0.5, 0.5},
+
+		// top face
+		{-0.5,  0.5,  0.5},
+		{0.5,  0.5,  -0.5},
+		{-0.5,  0.5,  -0.5},
+
+		{-0.5,  0.5,  0.5},
+		{0.5,  0.5,  0.5},
+		{0.5,  0.5,  -0.5},
+
+		// bottom face
+		{-0.5,  -0.5,  -0.5},
+		{0.5,  -0.5,  -0.5},
+		{-0.5,  -0.5,  0.5},
+
+		{0.5,  -0.5,  -0.5},
+		{0.5,  -0.5,  0.5},
+		{-0.5,  -0.5,  0.5},
 	};
-	int vert_count = 12;
+	int vert_count = 36;
 
 
 	/*for(int y = 0; y < state->screen_texture->h; ++y) {
@@ -139,7 +176,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			pixels[y * pitch32 + x] = pack_color32(255 * inside_tri(a, b, c, position), 0, 0, 255);
 		}
 	}*/
-	mat4 rotation_matrix = gen_rotation_matrix(SDL_GetTicks() / 1000., 0, 0);
+	mat4 rotation_matrix = gen_rotation_matrix(SDL_GetTicks() / 1000., SDL_GetTicks() / 2000., 0);
 	for(int i = 0; i < vert_count; i+=3) {
 		vec2 screen_dimensions = VEC2(state->screen_texture->w, state->screen_texture->h);
 		vec2 vertex1 = (XY(m4_v4_mul(rotation_matrix,vert_data[i + 0])) * 0.5 + 0.5) * screen_dimensions;
@@ -166,10 +203,15 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_UnlockTexture(state->screen_texture);
 
 
-	SDL_RenderTexture(state->renderer, state->screen_texture, NULL, NULL);
+	SDL_RenderTextureRotated(state->renderer, state->screen_texture, NULL, NULL, 0, NULL, SDL_FLIP_VERTICAL);
 	SDL_RenderPresent(state->renderer);
 
-	printf("\rframetime : %fms", (SDL_GetTicksNS() - start_time) / 1000000.);
+	float frametime = (SDL_GetTicksNS() - start_time) / 1000000.;
+	printf("\rframetime : %fms", frametime);
 	fflush(stdout);
+
+	if(frametime < 1000/60.) {
+		SDL_Delay(1000/60. - frametime);
+	}
 	return SDL_APP_CONTINUE;
 }
