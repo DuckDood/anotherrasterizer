@@ -19,6 +19,7 @@ struct progstate {
 	vec3 cube_position;
 };
 
+vec3 * load_obj_from_file(const char *filename);
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	*appstate = calloc(1, sizeof(struct progstate));
 	struct progstate *state = *appstate;
@@ -43,7 +44,11 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		goto terminate;
 	}
 
-	state->cube_position = VEC3(0, 0, 0);
+	state->cube_position = VEC3(0, 0, -3);
+
+	vec3 *data = load_obj_from_file("suzanne.obj");
+	free(data);
+
 
 
 
@@ -99,6 +104,53 @@ bool inside_tri(vec2 a, vec2 b, vec2 c, vec2 p) {
 	return (area_abp >= 0) && (area_bcp >= 0) && (area_cap >= 0);
 }
 
+vec3 * load_obj(char *data) {
+	int positions_max = 64; // arbitrary
+	int positions_count = 0;
+	vec3 *positions = malloc(positions_max * sizeof(vec3)); // wasted bytes :(
+
+	char *line = strtok(data, " \n");
+	int line_nr = 1;
+	int since_v = 10;
+	vec3 temp_vec;
+	while(line != NULL) {
+		if(!strcmp(line, "v")) {
+			since_v = 0;
+		} else {
+			if(since_v < 3) {
+				temp_vec[since_v] = strtod(line, NULL);
+				if(since_v == 2){
+					positions[positions_count++] = temp_vec;
+					if(positions_count >= positions_max) {
+						positions_max *= 2;
+						positions = realloc(positions, positions_max * sizeof(vec3));
+					}
+				}
+			}
+			since_v++;
+		}
+		line = strtok(NULL, " \n");
+		line_nr++;
+	}
+	return positions;
+}
+
+vec3 * load_obj_from_file(const char *filename) {
+	FILE *obj_file = fopen(filename, "r");
+
+	fseek(obj_file, 0, SEEK_END);
+	int file_size = ftell(obj_file);
+	fseek(obj_file, 0, SEEK_SET);
+
+	char *buffer = malloc(file_size * sizeof(char));
+
+	fread(buffer, 1, file_size, obj_file);
+
+	vec3 *data = load_obj(buffer);
+	free(buffer);
+
+	return data;
+}
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
 	uint64_t start_time = SDL_GetTicksNS();
@@ -124,6 +176,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	if(keyboard_state[SDL_SCANCODE_PERIOD]) {
 		Z(state->cube_position) -= 0.1;
 	}
+
+	
 
 
 	uint32_t *pixels;
@@ -196,7 +250,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 
 	mat4 rotation_matrix = gen_transformation_matrix(state->cube_position, VEC3(SDL_GetTicks() / 2000., SDL_GetTicks() / 1000., 0), VEC3(1,1,1));
-	mat4 perspective_matrix = gen_perspective_matrix(3.141/2/2, 800./600, 0.1, 1000);
+	mat4 perspective_matrix = gen_perspective_matrix(3.141/2/2, 800./600, 0.1, 10);
 	for(int i = 0; i < vert_count; i+=3) {
 
 		vec2 screen_dimensions = VEC2(state->screen_texture->w-1, state->screen_texture->h-1);
