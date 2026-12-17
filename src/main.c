@@ -16,10 +16,14 @@ struct progstate {
 	SDL_Renderer *renderer;
 	SDL_Texture *screen_texture;
 
-	vec3 cube_position;
+	vec3 model_position;
+	vec3 model_rotation;
+
+	vec3 *vert_data;
+	int vert_count;
 };
 
-vec3 * load_obj_from_file(const char *filename);
+vec3 * load_obj_from_file(const char *filename, int *count);
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	*appstate = calloc(1, sizeof(struct progstate));
 	struct progstate *state = *appstate;
@@ -44,11 +48,13 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		goto terminate;
 	}
 
-	state->cube_position = VEC3(0, 0, -3);
+	state->model_position = VEC3(0, 0, -3);
+	state->model_rotation = VEC3(0, 0, 0);
 
-	vec3 *data = load_obj_from_file("suzanne.obj");
-	free(data);
+	state->vert_data = load_obj_from_file("suzanne.obj", &state->vert_count);
 
+
+	//return SDL_APP_SUCCESS;
 
 
 
@@ -104,38 +110,71 @@ bool inside_tri(vec2 a, vec2 b, vec2 c, vec2 p) {
 	return (area_abp >= 0) && (area_bcp >= 0) && (area_cap >= 0);
 }
 
-vec3 * load_obj(char *data) {
+vec3 * load_obj(char *data, int *count) {
 	int positions_max = 64; // arbitrary
 	int positions_count = 0;
 	vec3 *positions = malloc(positions_max * sizeof(vec3)); // wasted bytes :(
 
+	int vertex_max = 64;
+	int vertex_count = 0;
+	vec3 *vertices = malloc(vertex_max * sizeof(vec3));
+
 	char *line = strtok(data, " \n");
 	int line_nr = 1;
 	int since_v = 10;
-	vec3 temp_vec;
 	while(line != NULL) {
 		if(!strcmp(line, "v")) {
-			since_v = 0;
-		} else {
-			if(since_v < 3) {
-				temp_vec[since_v] = strtod(line, NULL);
-				if(since_v == 2){
-					positions[positions_count++] = temp_vec;
-					if(positions_count >= positions_max) {
-						positions_max *= 2;
-						positions = realloc(positions, positions_max * sizeof(vec3));
-					}
-				}
+			positions[positions_count][0] = strtod(strtok(NULL, " \n"), NULL);
+			positions[positions_count][1] = strtod(strtok(NULL, " \n"), NULL);
+			positions[positions_count][2] = strtod(strtok(NULL, " \n"), NULL);
+			positions_count++;
+			if(positions_count >= positions_max) {
+				positions_max *= 2;
+				positions = realloc(positions, positions_max * sizeof(vec3));
 			}
-			since_v++;
+		} else if(!strcmp(line, "f")) {
+			line = strtok(NULL, "\n");
+			int index = 0;
+			int pos = 0; 
+			int count = 0;
+			while(true) {
+				int positions_index = strtol(line + index, NULL, 10) - 1;
+				if(count < 3) {
+					vertices[vertex_count++] = positions[positions_index];
+					if(vertex_count >= vertex_max) {
+						vertex_max *= 2;
+						vertices = realloc(vertices, vertex_max * sizeof(vec3));
+					}
+				} else {
+					if(vertex_count+4 >= vertex_max) {
+						vertex_max *= 2;
+						vertices = realloc(vertices, vertex_max * sizeof(vec3));
+					}
+					int temp_v_count = vertex_count;
+					vertices[vertex_count++] = positions[positions_index];
+					vertices[vertex_count++] = vertices[temp_v_count-3];
+					vertices[vertex_count++] = vertices[temp_v_count-1];
+
+				}
+				pos = strcspn(line + index, " ");
+				if(pos == strlen(line + index)) {
+					break;
+				}
+				index += pos + 1;
+				count++;
+			}
+		
+
 		}
+
+		*count = vertex_count;
 		line = strtok(NULL, " \n");
 		line_nr++;
 	}
-	return positions;
+	return vertices;
 }
 
-vec3 * load_obj_from_file(const char *filename) {
+vec3 * load_obj_from_file(const char *filename, int *count) {
 	FILE *obj_file = fopen(filename, "r");
 
 	fseek(obj_file, 0, SEEK_END);
@@ -146,7 +185,7 @@ vec3 * load_obj_from_file(const char *filename) {
 
 	fread(buffer, 1, file_size, obj_file);
 
-	vec3 *data = load_obj(buffer);
+	vec3 *data = load_obj(buffer, count);
 	free(buffer);
 
 	return data;
@@ -159,22 +198,36 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	const bool *keyboard_state = SDL_GetKeyboardState(NULL);
 
 	if(keyboard_state[SDL_SCANCODE_UP]) {
-		Y(state->cube_position) += 0.1;
+		Y(state->model_position) += 0.1;
 	}
 	if(keyboard_state[SDL_SCANCODE_DOWN]) {
-		Y(state->cube_position) -= 0.1;
+		Y(state->model_position) -= 0.1;
 	}
 	if(keyboard_state[SDL_SCANCODE_RIGHT]) {
-		X(state->cube_position) += 0.1;
+		X(state->model_position) += 0.1;
 	}
 	if(keyboard_state[SDL_SCANCODE_LEFT]) {
-		X(state->cube_position) -= 0.1;
+		X(state->model_position) -= 0.1;
 	}
 	if(keyboard_state[SDL_SCANCODE_COMMA]) {
-		Z(state->cube_position) += 0.1;
+		Z(state->model_position) += 0.1;
 	}
 	if(keyboard_state[SDL_SCANCODE_PERIOD]) {
-		Z(state->cube_position) -= 0.1;
+		Z(state->model_position) -= 0.1;
+	}
+
+
+	if(keyboard_state[SDL_SCANCODE_W]) {
+		Y(state->model_rotation) += 0.1;
+	}
+	if(keyboard_state[SDL_SCANCODE_S]) {
+		Y(state->model_rotation) -= 0.1;
+	}
+	if(keyboard_state[SDL_SCANCODE_D]) {
+		X(state->model_rotation) += 0.1;
+	}
+	if(keyboard_state[SDL_SCANCODE_A]) {
+		X(state->model_rotation) -= 0.1;
 	}
 
 	
@@ -190,7 +243,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		}
 	}
 
-	vec3 vert_data[] = { // two faces
+	/*vec3 vert_data[] = { // two faces
 		// front face
 		{-0.5, 0.5,  0.5},
 		{-0.5, -0.5,  0.5},
@@ -246,25 +299,24 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		{0.5,  -0.5,  0.5},
 		{-0.5,  -0.5,  0.5},
 	};
-	int vert_count = 36;
+	int vert_count = 36;*/
 
 
-	mat4 rotation_matrix = gen_transformation_matrix(state->cube_position, VEC3(SDL_GetTicks() / 2000., SDL_GetTicks() / 1000., 0), VEC3(1,1,1));
+	mat4 rotation_matrix = gen_transformation_matrix(state->model_position, state->model_rotation, VEC3(1,1,1));
 	mat4 perspective_matrix = gen_perspective_matrix(3.141/2/2, 800./600, 0.1, 10);
-	for(int i = 0; i < vert_count; i+=3) {
+	for(int i = 0; i < state->vert_count; i+=3) {
 
 		vec2 screen_dimensions = VEC2(state->screen_texture->w-1, state->screen_texture->h-1);
 
-		vec4 transformed_vertex1 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 0], 1)));
-		vec4 transformed_vertex2 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 1], 1)));
-		vec4 transformed_vertex3 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(vert_data[i + 2], 1)));
+		vec4 transformed_vertex1 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(state->vert_data[i + 0], 1)));
+		vec4 transformed_vertex2 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(state->vert_data[i + 1], 1)));
+		vec4 transformed_vertex3 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(state->vert_data[i + 2], 1)));
 
 
 		transformed_vertex1 /= W(transformed_vertex1);
 		transformed_vertex2 /= W(transformed_vertex2);
 		transformed_vertex3 /= W(transformed_vertex3);
 
-		printf("z: %f, w: %f\n", Z(transformed_vertex1), W(transformed_vertex1));
 
 
 		float min_z = fmin(fmin(Z(transformed_vertex1), Z(transformed_vertex2)), Z(transformed_vertex3));
@@ -285,6 +337,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 		srand(i);
 		float r = rand() / (double)RAND_MAX;
+		//float r = i *;
 		float g = rand() / (double)RAND_MAX;
 		float b = rand() / (double)RAND_MAX;
 
