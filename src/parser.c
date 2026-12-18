@@ -3,14 +3,15 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-vec3 * load_obj(char *data, int *count) {
+parse_data load_obj(char *data) {
+	parse_data info;
 	int positions_max = 64; // arbitrary
 	int positions_count = 0;
 	vec3 *positions = malloc(positions_max * sizeof(vec3)); // wasted bytes :(
 
 	int vertex_max = 64;
 	int vertex_count = 0;
-	vec3 *vertices = malloc(vertex_max * sizeof(vec3));
+	info.positions = malloc(vertex_max * sizeof(vec3));
 
 	char *line = strtok(data, " \n");
 	int line_nr = 1;
@@ -30,23 +31,23 @@ vec3 * load_obj(char *data, int *count) {
 			int index = 0;
 			int pos = 0; 
 			int count = 0;
-			while(true) {
+			while(1) {
 				int positions_index = strtol(line + index, NULL, 10) - 1;
 				if(count < 3) {
-					vertices[vertex_count++] = positions[positions_index];
+					info.positions[vertex_count++] = positions[positions_index];
 					if(vertex_count >= vertex_max) {
 						vertex_max *= 2;
-						vertices = realloc(vertices, vertex_max * sizeof(vec3));
+						info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
 					}
 				} else {
 					if(vertex_count+4 >= vertex_max) {
 						vertex_max *= 2;
-						vertices = realloc(vertices, vertex_max * sizeof(vec3));
+						info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
 					}
 					int temp_v_count = vertex_count;
-					vertices[vertex_count++] = positions[positions_index];
-					vertices[vertex_count++] = vertices[temp_v_count-3];
-					vertices[vertex_count++] = vertices[temp_v_count-1];
+					info.positions[vertex_count++] = positions[positions_index];
+					info.positions[vertex_count++] = info.positions[temp_v_count-3];
+					info.positions[vertex_count++] = info.positions[temp_v_count-1];
 
 				}
 				pos = strcspn(line + index, " ");
@@ -60,14 +61,14 @@ vec3 * load_obj(char *data, int *count) {
 
 		}
 
-		*count = vertex_count;
+		info.count = vertex_count;
 		line = strtok(NULL, " \n");
 		line_nr++;
 	}
-	return vertices;
+	return info;
 }
 
-vec3 * load_obj_from_file(const char *filename, int *count) {
+parse_data load_obj_from_file(const char *filename) {
 	FILE *obj_file = fopen(filename, "r");
 
 	fseek(obj_file, 0, SEEK_END);
@@ -78,7 +79,7 @@ vec3 * load_obj_from_file(const char *filename, int *count) {
 
 	fread(buffer, 1, file_size, obj_file);
 
-	vec3 *data = load_obj(buffer, count);
+	parse_data data = load_obj(buffer);
 	free(buffer);
 
 	return data;

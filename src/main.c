@@ -54,7 +54,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->model_position = VEC3(0, 0, -3);
 	state->model_rotation = VEC3(0, 0, 0);
 
-	state->vert_data = load_obj_from_file("suzanne.obj", &state->vert_count);
+	parse_data info = load_obj_from_file("suzanne.obj");
+	state->vert_data = info.positions;
+	state->vert_count = info.count;
 
 	state->depth_buffer = malloc(sizeof(float) * 800 * 600);
 
@@ -258,7 +260,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 				float depth = DOT3(vertex_depths, info.weights);
 				if(depth < state->depth_buffer[y * 600 + x]) {
 					if(info.inside) {
-						pixels[y * pitch32 + x] = pack_color32(r * 255 * info.weights[0], g * 255 * info.weights[1], b * 255 * info.weights[2], 255);
+						//pixels[y * pitch32 + x] = pack_color32(r * 255 * info.weights[0], g * 255 * info.weights[1], b * 255 * info.weights[2], 255);
+						pixels[y * pitch32 + x] = pack_color32(r * 255, g * 255, b * 255, 255);
 						state->depth_buffer[y * 600 + x] = depth;
 					}
 				}
