@@ -19,6 +19,8 @@ struct progstate {
 	vec3 model_position;
 	vec3 model_rotation;
 
+	float *depth_buffer;
+
 	vec3 *vert_data;
 	int vert_count;
 };
@@ -52,6 +54,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->model_rotation = VEC3(0, 0, 0);
 
 	state->vert_data = load_obj_from_file("suzanne.obj", &state->vert_count);
+
+	state->depth_buffer = malloc(sizeof(float) * 800 * 600);
 
 
 	//return SDL_APP_SUCCESS;
@@ -102,12 +106,26 @@ float tri_area(vec2 a, vec2 b, vec2 c) {
 	return DOT2(perpendicular(b-a), c-a) * 0.5;
 }
 
-bool inside_tri(vec2 a, vec2 b, vec2 c, vec2 p) {
+typedef struct {
+	bool inside;
+	vec3 weights;
+} tri_detection_data;
+
+tri_detection_data inside_tri(vec2 a, vec2 b, vec2 c, vec2 p) {
 	float area_abp = tri_area(b, a, p);
 	float area_bcp = tri_area(c, b, p);
 	float area_cap = tri_area(a, c, p);
 
-	return (area_abp >= 0) && (area_bcp >= 0) && (area_cap >= 0);
+	float total_area_inv = 1/(area_abp + area_bcp + area_cap);
+
+	tri_detection_data info;
+
+	X(info.weights) = area_bcp * total_area_inv;
+	Y(info.weights) = area_cap * total_area_inv;
+	Z(info.weights) = area_abp * total_area_inv;
+
+	info.inside = (area_abp >= 0) && (area_bcp >= 0) && (area_cap >= 0);
+	return info;
 }
 
 vec3 * load_obj(char *data, int *count) {
@@ -240,6 +258,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	for(int y = 0; y < state->screen_texture->h; ++y) {
 		for(int x = 0; x < state->screen_texture->w; ++x) {
 			pixels[y * pitch32 + x] = pack_color32(0, 0, 0, 255);
+			state->depth_buffer[y * 600 + x] = INFINITY;
 		}
 	}
 
@@ -344,8 +363,14 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 		for(int y = Y(min_coordinate); y <= Y(max_coordinate); ++y) {
 			for(int x = X(min_coordinate); x <= X(max_coordinate); ++x) {
-				if(inside_tri(vertex1, vertex2, vertex3, VEC2(x,y))) {
-					pixels[y * pitch32 + x] = pack_color32(r * 255, g * 255, b * 255, 255);
+				tri_detection_data info = inside_tri(vertex1, vertex2, vertex3, VEC2(x,y));
+				vec3 vertex_depths = VEC3(Z(transformed_vertex1), Z(transformed_vertex2), Z(transformed_vertex3));
+				float depth = DOT3(vertex_depths, info.weights);
+				if(depth < state->depth_buffer[y * 600 + x]) {
+					if(info.inside) {
+						pixels[y * pitch32 + x] = pack_color32(r * 255 * info.weights[0], g * 255 * info.weights[1], b * 255 * info.weights[2], 255);
+						state->depth_buffer[y * 600 + x] = depth;
+					}
 				}
 			}
 		}
