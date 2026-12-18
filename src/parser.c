@@ -21,6 +21,8 @@ parse_data load_obj(char *data) {
 	int vertex_max = 64;
 	int vertex_count = 0;
 	info.positions = malloc(vertex_max * sizeof(vec3));
+	info.normals = malloc(vertex_max * sizeof(vec3));
+	info.texture_coordinates = malloc(vertex_max * sizeof(vec2));
 
 	char *line = strtok(data, " \n");
 	int line_nr = 1;
@@ -66,45 +68,86 @@ parse_data load_obj(char *data) {
 				int char_top = 0;
 				int index_type = 0;
 
+				int indices[3];
+				int inde = 0;
+
 				int vert_count = 0;
 
-				for(char *c = line; *c; c++) {
+				for(char *c = line; ; c++) {
 					if(isdigit(*c)) {
 						char_temp[char_top++] = *c;
 					} else if(isdigit(*(c - 1))) {
 						char_temp[char_top++] = '\0';
 						char_top = 0;
 						int index = strtol(char_temp, NULL, 10)-1;
-						if(index_type == 0) {
+
+						/*if(index_type == 0) {
+						if(vert_count < 3) {
+							info.positions[vertex_count++] = positions[index];
+							if(vertex_count >= vertex_max) {
+								vertex_max *= 2;
+								info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
+							}
+						} else {
+							if(vertex_count+3 >= vertex_max) {
+								vertex_max *= 2;
+								info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
+							}
+							int temp_v_count = vertex_count;
+							info.positions[vertex_count++] = positions[index];
+							info.positions[vertex_count++] = info.positions[temp_v_count-3];
+							info.positions[vertex_count++] = info.positions[temp_v_count-1];
+						}
+						vert_count++;
+						}*/
+						indices[index_type] = index;
+						
+					}
+
+					switch(*c) {
+						case '\0':
+						case ' ':
+							index_type=0;
 							if(vert_count < 3) {
-								info.positions[vertex_count++] = positions[index];
+								info.positions[vertex_count] = positions[indices[0]];
+								info.texture_coordinates[vertex_count] = coords[indices[1]];
+								info.normals[vertex_count] = normals[indices[2]];
+								vertex_count++;
 								if(vertex_count >= vertex_max) {
 									vertex_max *= 2;
 									info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
+									info.normals = realloc(info.normals, vertex_max * sizeof(vec3));
+									info.texture_coordinates = realloc(info.texture_coordinates, vertex_max * sizeof(vec2));
 								}
 							} else {
 								if(vertex_count+3 >= vertex_max) {
 									vertex_max *= 2;
 									info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
+									info.normals = realloc(info.normals, vertex_max * sizeof(vec3));
+									info.texture_coordinates = realloc(info.texture_coordinates, vertex_max * sizeof(vec2));
 								}
 								int temp_v_count = vertex_count;
-								info.positions[vertex_count++] = positions[index];
-								info.positions[vertex_count++] = info.positions[temp_v_count-3];
-								info.positions[vertex_count++] = info.positions[temp_v_count-1];
+								info.positions[vertex_count + 0] = positions[indices[0]];
+								info.positions[vertex_count + 1] = info.positions[temp_v_count-3];
+								info.positions[vertex_count + 2] = info.positions[temp_v_count-1];
+
+								info.texture_coordinates[vertex_count + 0] = coords[indices[1]];
+								info.texture_coordinates[vertex_count + 1] = info.texture_coordinates[temp_v_count-3];
+								info.texture_coordinates[vertex_count + 2] = info.texture_coordinates[temp_v_count-1];
+
+								info.normals[vertex_count + 0] = normals[indices[2]];
+								info.normals[vertex_count + 1] = info.normals[temp_v_count-3];
+								info.normals[vertex_count + 2] = info.normals[temp_v_count-1];
+								
+								vertex_count += 3;
 							}
 							vert_count++;
-						}
-					}
-
-					switch(*c) {
-						case ' ':
-							index_type=0;
 							break;
 						case '/':
 							index_type++;
 							break;
-						default: break;
 					}
+					if(!*c) break;
 				}
 				break;
 		}
