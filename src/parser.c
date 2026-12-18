@@ -10,6 +10,14 @@ parse_data load_obj(char *data) {
 	int positions_count = 0;
 	vec3 *positions = malloc(positions_max * sizeof(vec3)); // wasted bytes :(
 
+	int normals_max = 64; // arbitrary
+	int normals_count = 0;
+	vec3 *normals = malloc(normals_max * sizeof(vec3));
+
+	int coords_max = 64; // arbitrary
+	int coords_count = 0;
+	vec2 *coords = malloc(coords_max * sizeof(vec2));
+
 	int vertex_max = 64;
 	int vertex_count = 0;
 	info.positions = malloc(vertex_max * sizeof(vec3));
@@ -18,90 +26,87 @@ parse_data load_obj(char *data) {
 	int line_nr = 1;
 	int since_v = 10;
 	while(line != NULL) {
-		if(!strcmp(line, "v")) {
-			positions[positions_count][0] = strtod(strtok(NULL, " \n"), NULL);
-			positions[positions_count][1] = strtod(strtok(NULL, " \n"), NULL);
-			positions[positions_count][2] = strtod(strtok(NULL, " \n"), NULL);
-			positions_count++;
-			if(positions_count >= positions_max) {
-				positions_max *= 2;
-				positions = realloc(positions, positions_max * sizeof(vec3));
-			}
-		} else if(!strcmp(line, "f")) {
-			line = strtok(NULL, "\n");
-
-			char char_temp[64];
-			int char_top = 0;
-			int index_type = 0;
-
-			int vert_count = 0;
-
-			for(char *c = line; *c; c++) {
-				if(isdigit(*c)) {
-					char_temp[char_top++] = *c;
-				} else if(isdigit(*(c - 1))) {
-					char_temp[char_top++] = '\0';
-					char_top = 0;
-					int index = strtol(char_temp, NULL, 10)-1;
-					if(index_type == 0) {
-						if(vert_count < 3) {
-							info.positions[vertex_count++] = positions[index];
-							if(vertex_count >= vertex_max) {
-								vertex_max *= 2;
-								info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
-							}
-						} else {
-							if(vertex_count+3 >= vertex_max) {
-								vertex_max *= 2;
-								info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
-							}
-							int temp_v_count = vertex_count;
-							info.positions[vertex_count++] = positions[index];
-							info.positions[vertex_count++] = info.positions[temp_v_count-3];
-							info.positions[vertex_count++] = info.positions[temp_v_count-1];
+		switch(line[0]) {
+			case 'v':
+				switch(line[1]) {
+					case 't':
+						coords[coords_count][0] = strtod(strtok(NULL, " \n"), NULL);
+						coords[coords_count][1] = strtod(strtok(NULL, " \n"), NULL);
+						coords_count++;
+						if(coords_count >= coords_max) {
+							coords_max *= 2;
+							coords = realloc(coords, coords_max * sizeof(vec2));
 						}
-						vert_count++;
-					}
-				}
-
-				switch(*c) {
-					case ' ':
-						index_type=0;
+							break;
+					case 'n':
+						normals[normals_count][0] = strtod(strtok(NULL, " \n"), NULL);
+						normals[normals_count][1] = strtod(strtok(NULL, " \n"), NULL);
+						normals[normals_count][2] = strtod(strtok(NULL, " \n"), NULL);
+						normals_count++;
+						if(normals_count >= normals_max) {
+							normals_max *= 2;
+							normals = realloc(normals, normals_max * sizeof(vec3));
+						}
 						break;
-					case '/':
-						index_type++;
-						break;
-					default: break;
+					default:
+						positions[positions_count][0] = strtod(strtok(NULL, " \n"), NULL);
+						positions[positions_count][1] = strtod(strtok(NULL, " \n"), NULL);
+						positions[positions_count][2] = strtod(strtok(NULL, " \n"), NULL);
+						positions_count++;
+						if(positions_count >= positions_max) {
+							positions_max *= 2;
+							positions = realloc(positions, positions_max * sizeof(vec3));
+						}
 				}
-			}
-			/*while(1) 
-				int positions_index = strtol(line + index, NULL, 10) - 1;
-				if(count < 3) {
-					info.positions[vertex_count++] = positions[positions_index];
-					if(vertex_count >= vertex_max) {
-						vertex_max *= 2;
-						info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
-					}
-				} else {
-					if(vertex_count+4 >= vertex_max) {
-						vertex_max *= 2;
-						info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
-					}
-					int temp_v_count = vertex_count;
-					info.positions[vertex_count++] = positions[positions_index];
-					info.positions[vertex_count++] = info.positions[temp_v_count-3];
-					info.positions[vertex_count++] = info.positions[temp_v_count-1];
+				break;
+			case 'f':
+				line = strtok(NULL, "\n");
 
-				}
-				pos = strcspn(line + index, " ");
-				if(pos == strlen(line + index)) {
-					break;
-				}
-				index += pos + 1;
-				count++;
-			}*/
-		
+				char char_temp[64];
+				int char_top = 0;
+				int index_type = 0;
 
+				int vert_count = 0;
+
+				for(char *c = line; *c; c++) {
+					if(isdigit(*c)) {
+						char_temp[char_top++] = *c;
+					} else if(isdigit(*(c - 1))) {
+						char_temp[char_top++] = '\0';
+						char_top = 0;
+						int index = strtol(char_temp, NULL, 10)-1;
+						if(index_type == 0) {
+							if(vert_count < 3) {
+								info.positions[vertex_count++] = positions[index];
+								if(vertex_count >= vertex_max) {
+									vertex_max *= 2;
+									info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
+								}
+							} else {
+								if(vertex_count+3 >= vertex_max) {
+									vertex_max *= 2;
+									info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
+								}
+								int temp_v_count = vertex_count;
+								info.positions[vertex_count++] = positions[index];
+								info.positions[vertex_count++] = info.positions[temp_v_count-3];
+								info.positions[vertex_count++] = info.positions[temp_v_count-1];
+							}
+							vert_count++;
+						}
+					}
+
+					switch(*c) {
+						case ' ':
+							index_type=0;
+							break;
+						case '/':
+							index_type++;
+							break;
+						default: break;
+					}
+				}
+				break;
 		}
 
 		info.count = vertex_count;
