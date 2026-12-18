@@ -11,6 +11,7 @@ buildflag -lSDL3
 
 src main.c
 src vector.c
+src triangle.c
 
 build rasterizer
 

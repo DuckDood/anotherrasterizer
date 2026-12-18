@@ -10,6 +10,7 @@
 #include <SDL3/SDL_main.h>
 
 #include <vector.h>
+#include <triangle.h>
 
 struct progstate {
 	SDL_Window *window;
@@ -98,35 +99,6 @@ uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
 }
 
-vec2 perpendicular(vec2 v) {
-	return VEC2(v[1], -v[0]);
-}
-
-float tri_area(vec2 a, vec2 b, vec2 c) {
-	return DOT2(perpendicular(b-a), c-a) * 0.5;
-}
-
-typedef struct {
-	bool inside;
-	vec3 weights;
-} tri_detection_data;
-
-tri_detection_data inside_tri(vec2 a, vec2 b, vec2 c, vec2 p) {
-	float area_abp = tri_area(b, a, p);
-	float area_bcp = tri_area(c, b, p);
-	float area_cap = tri_area(a, c, p);
-
-	float total_area_inv = 1/(area_abp + area_bcp + area_cap);
-
-	tri_detection_data info;
-
-	X(info.weights) = area_bcp * total_area_inv;
-	Y(info.weights) = area_cap * total_area_inv;
-	Z(info.weights) = area_abp * total_area_inv;
-
-	info.inside = (area_abp >= 0) && (area_bcp >= 0) && (area_cap >= 0);
-	return info;
-}
 
 vec3 * load_obj(char *data, int *count) {
 	int positions_max = 64; // arbitrary

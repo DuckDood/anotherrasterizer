@@ -1,4 +1,4 @@
-all: obj/ build/ obj/main.c.o obj/vector.c.o build/rasterizer 
+all: obj/ build/ obj/main.c.o obj/vector.c.o obj/triangle.c.o build/rasterizer 
 OSMODE := l
 
 obj/: 
@@ -31,11 +31,19 @@ else
 endif
 
 
-build/rasterizer: obj/main.c.o obj/vector.c.o 
+obj/triangle.c.o: src/triangle.c 
 ifeq (${OSMODE}, l)
-	${CC} obj/main.c.o obj/vector.c.o -o build/rasterizer -lm -lSDL3
+	${CC} src/triangle.c -c -o obj/triangle.c.o -Iinclude
 else
-	${CC} obj/main.c.o obj/vector.c.o -o build/rasterizer -lm -lSDL3
+	${CC} src/triangle.c -c -o obj/triangle.c.o -Iinclude
+endif
+
+
+build/rasterizer: obj/main.c.o obj/vector.c.o obj/triangle.c.o 
+ifeq (${OSMODE}, l)
+	${CC} obj/main.c.o obj/vector.c.o obj/triangle.c.o -o build/rasterizer -lm -lSDL3
+else
+	${CC} obj/main.c.o obj/vector.c.o obj/triangle.c.o -o build/rasterizer -lm -lSDL3
 endif
 
 
@@ -56,6 +64,11 @@ ifeq (${OSMODE}, l)
 	clang src/vector.c  -Iinclude -MJ emmgtemp/1.json -fsyntax-only
 else
 	clang src/vector.c  -Iinclude -MJ emmgtemp/1.json -fsyntax-only
+endif
+ifeq (${OSMODE}, l)
+	clang src/triangle.c  -Iinclude -MJ emmgtemp/2.json -fsyntax-only
+else
+	clang src/triangle.c  -Iinclude -MJ emmgtemp/2.json -fsyntax-only
 endif
 # not cross platform here sad i think
 	echo [ > emmgtemp/[
