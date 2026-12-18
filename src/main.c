@@ -272,6 +272,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 		for(int y = Y(min_coordinate); y <= Y(max_coordinate); ++y) {
 			for(int x = X(min_coordinate); x <= X(max_coordinate); ++x) {
+				// https://stackoverflow.com/questions/24441631/how-exactly-does-opengl-do-perspectively-correct-linear-interpolation helped a bit with this
+				// and https://www.youtube.com/watch?v=yyJ-hdISgnw
+				// https://www.youtube.com/watch?v=yyJ-hdISgnw helped with the entire project actually
 				tri_detection_data info = inside_tri(vertex1, vertex2, vertex3, VEC2(x,y));
 				vec3 vertex_depths = VEC3(W(transformed_vertex1), W(transformed_vertex2), W(transformed_vertex3));
 
