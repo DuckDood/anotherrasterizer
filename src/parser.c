@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <ctype.h>
 
 parse_data load_obj(char *data) {
 	parse_data info;
@@ -28,10 +29,52 @@ parse_data load_obj(char *data) {
 			}
 		} else if(!strcmp(line, "f")) {
 			line = strtok(NULL, "\n");
-			int index = 0;
-			int pos = 0; 
-			int count = 0;
-			while(1) {
+
+			char char_temp[64];
+			int char_top = 0;
+			int index_type = 0;
+
+			int vert_count = 0;
+
+			for(char *c = line; *c; c++) {
+				if(isdigit(*c)) {
+					char_temp[char_top++] = *c;
+				} else if(isdigit(*(c - 1))) {
+					char_temp[char_top++] = '\0';
+					char_top = 0;
+					int index = strtol(char_temp, NULL, 10)-1;
+					if(index_type == 0) {
+						if(vert_count < 3) {
+							info.positions[vertex_count++] = positions[index];
+							if(vertex_count >= vertex_max) {
+								vertex_max *= 2;
+								info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
+							}
+						} else {
+							if(vertex_count+3 >= vertex_max) {
+								vertex_max *= 2;
+								info.positions = realloc(info.positions, vertex_max * sizeof(vec3));
+							}
+							int temp_v_count = vertex_count;
+							info.positions[vertex_count++] = positions[index];
+							info.positions[vertex_count++] = info.positions[temp_v_count-3];
+							info.positions[vertex_count++] = info.positions[temp_v_count-1];
+						}
+						vert_count++;
+					}
+				}
+
+				switch(*c) {
+					case ' ':
+						index_type=0;
+						break;
+					case '/':
+						index_type++;
+						break;
+					default: break;
+				}
+			}
+			/*while(1) 
 				int positions_index = strtol(line + index, NULL, 10) - 1;
 				if(count < 3) {
 					info.positions[vertex_count++] = positions[positions_index];
@@ -56,7 +99,7 @@ parse_data load_obj(char *data) {
 				}
 				index += pos + 1;
 				count++;
-			}
+			}*/
 		
 
 		}
