@@ -154,7 +154,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	for(int y = 0; y < state->screen_texture->h; ++y) {
 		for(int x = 0; x < state->screen_texture->w; ++x) {
 			pixels[y * pitch32 + x] = pack_color32(0, 0, 0, 255);
-			state->depth_buffer[y * 600 + x] = INFINITY;
+			state->depth_buffer[y * 800 + x] = INFINITY;
 		}
 	}
 
@@ -268,7 +268,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 				vec3 normal = DOT3(normals, info.weights);
 				normal /= (float)MAG3(normal);
 				normal = normal * 0.5 + 0.5;
-				if(depth < state->depth_buffer[y * 600 + x]) {
+				if(depth < state->depth_buffer[y * 800 + x]) {
 					if(info.inside) {
 						//pixels[y * pitch32 + x] = pack_color32(r * 255 * info.weights[0], g * 255 * info.weights[1], b * 255 * info.weights[2], 255);
 						//pixels[y * pitch32 + x] = pack_color32(r * 255, g * 255, b * 255, 255);
@@ -289,7 +289,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 							}
 							break;
 					}
-						state->depth_buffer[y * 600 + x] = depth;
+						state->depth_buffer[y * 800 + x] = depth;
 					}
 				}
 			}
