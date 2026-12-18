@@ -228,9 +228,22 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		vec4 transformed_vertex3 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(state->vert_data[i + 2], 1)));
 
 
-		transformed_vertex1 /= W(transformed_vertex1);
-		transformed_vertex2 /= W(transformed_vertex2);
-		transformed_vertex3 /= W(transformed_vertex3);
+
+		W(transformed_vertex1) = 1/W(transformed_vertex1);
+		W(transformed_vertex2) = 1/W(transformed_vertex2);
+		W(transformed_vertex3) = 1/W(transformed_vertex3);
+
+		float pre_div_w1 = W(transformed_vertex1);
+		float pre_div_w2 = W(transformed_vertex2);
+		float pre_div_w3 = W(transformed_vertex3);
+
+		transformed_vertex1 *= W(transformed_vertex1);
+		transformed_vertex2 *= W(transformed_vertex2);
+		transformed_vertex3 *= W(transformed_vertex3);
+
+		 W(transformed_vertex1) = pre_div_w1;
+		 W(transformed_vertex2) = pre_div_w2;
+		 W(transformed_vertex3) = pre_div_w3;
 
 
 
@@ -260,15 +273,30 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		for(int y = Y(min_coordinate); y <= Y(max_coordinate); ++y) {
 			for(int x = X(min_coordinate); x <= X(max_coordinate); ++x) {
 				tri_detection_data info = inside_tri(vertex1, vertex2, vertex3, VEC2(x,y));
-				vec3 vertex_depths = VEC3(Z(transformed_vertex1), Z(transformed_vertex2), Z(transformed_vertex3));
-				vec2 coords[3] = {state->coord_data[i], state->coord_data[i+1], state->coord_data[i+2]};
-				vec3 normals[3] = {state->normal_data[i], state->normal_data[i+1], state->normal_data[i+2]};
+				vec3 vertex_depths = VEC3(W(transformed_vertex1), W(transformed_vertex2), W(transformed_vertex3));
+
+				vec3 vertex_depths_z = VEC3(Z(transformed_vertex1), Z(transformed_vertex2), Z(transformed_vertex3));
+
 				float depth = DOT3(vertex_depths, info.weights);
-				vec2 coord = DOT3(coords, info.weights);
-				vec3 normal = DOT3(normals, info.weights);
-				normal /= (float)MAG3(normal);
+				float z_depth = DOT3(vertex_depths_z, info.weights);
+
+
+				vec2 coord = 
+						state->coord_data[i + 0] * vertex_depths[0] * X(info.weights) +
+						state->coord_data[i + 1] * vertex_depths[1] * Y(info.weights) +
+						state->coord_data[i + 2] * vertex_depths[2] * Z(info.weights);
+					;
+				vec3 normal =
+						state->normal_data[i + 0] * vertex_depths[0] * X(info.weights) +
+						state->normal_data[i + 1] * vertex_depths[1] * Y(info.weights) +
+						state->normal_data[i + 2] * vertex_depths[2] * Z(info.weights)
+					;
+
+				normal /= depth;
+				coord /= depth;
 				normal = normal * 0.5 + 0.5;
-				if(depth < state->depth_buffer[y * 800 + x]) {
+
+				if(z_depth < state->depth_buffer[y * 800 + x]) {
 					if(info.inside) {
 						//pixels[y * pitch32 + x] = pack_color32(r * 255 * info.weights[0], g * 255 * info.weights[1], b * 255 * info.weights[2], 255);
 						//pixels[y * pitch32 + x] = pack_color32(r * 255, g * 255, b * 255, 255);
@@ -276,7 +304,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 						switch(SDL_GetTicks() / 1000 % 2) {
 						case 0:
 							{
-								int checker_index = ((int)(coord[0] * 100) + ((int)(coord[1] * 100) % 2)) % 2;
+								int checker_index = ((int)(coord[0] * 10) + ((int)(coord[1] * 10) % 2)) % 2;
 								int r = checker_index * 255;
 								int b = checker_index * 255;
 								int g = 0;
@@ -289,7 +317,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 							}
 							break;
 					}
-						state->depth_buffer[y * 800 + x] = depth;
+						state->depth_buffer[y * 800 + x] = z_depth;
 					}
 				}
 			}
