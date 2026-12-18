@@ -24,6 +24,8 @@ struct progstate {
 	float *depth_buffer;
 
 	vec3 *vert_data;
+	vec3 *normal_data;
+	vec2 *coord_data;
 	int vert_count;
 };
 
@@ -56,6 +58,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
 	parse_data info = load_obj_from_file("suzanne.obj");
 	state->vert_data = info.positions;
+	state->coord_data = info.texture_coordinates;
+	state->normal_data = info.normals;
 	state->vert_count = info.count;
 
 	state->depth_buffer = malloc(sizeof(float) * 800 * 600);
@@ -257,11 +261,34 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			for(int x = X(min_coordinate); x <= X(max_coordinate); ++x) {
 				tri_detection_data info = inside_tri(vertex1, vertex2, vertex3, VEC2(x,y));
 				vec3 vertex_depths = VEC3(Z(transformed_vertex1), Z(transformed_vertex2), Z(transformed_vertex3));
+				vec2 coords[3] = {state->coord_data[i], state->coord_data[i+1], state->coord_data[i+2]};
+				vec3 normals[3] = {state->normal_data[i], state->normal_data[i+1], state->normal_data[i+2]};
 				float depth = DOT3(vertex_depths, info.weights);
+				vec2 coord = DOT3(coords, info.weights);
+				vec3 normal = DOT3(normals, info.weights);
+				normal /= (float)MAG3(normal);
+				normal = normal * 0.5 + 0.5;
 				if(depth < state->depth_buffer[y * 600 + x]) {
 					if(info.inside) {
 						//pixels[y * pitch32 + x] = pack_color32(r * 255 * info.weights[0], g * 255 * info.weights[1], b * 255 * info.weights[2], 255);
-						pixels[y * pitch32 + x] = pack_color32(r * 255, g * 255, b * 255, 255);
+						//pixels[y * pitch32 + x] = pack_color32(r * 255, g * 255, b * 255, 255);
+						//pixels[y * pitch32 + x] = pack_color32(normal[0] * 255, normal[1] * 255, normal[2] * 255, 255);
+						switch(SDL_GetTicks() / 1000 % 2) {
+						case 0:
+							{
+								int checker_index = ((int)(coord[0] * 100) + ((int)(coord[1] * 100) % 2)) % 2;
+								int r = checker_index * 255;
+								int b = checker_index * 255;
+								int g = 0;
+								pixels[y * pitch32 + x] = pack_color32(r, g, b, 255);
+							}
+							break;
+						case 1:
+							{
+								pixels[y * pitch32 + x] = pack_color32(normal[0] * 255, normal[1] * 255, normal[2] * 255, 255);
+							}
+							break;
+					}
 						state->depth_buffer[y * 600 + x] = depth;
 					}
 				}
