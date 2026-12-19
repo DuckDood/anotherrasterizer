@@ -1,3 +1,4 @@
+#include <SDL3/SDL_mouse.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -20,6 +21,9 @@ struct progstate {
 
 	vec3 model_position;
 	vec3 model_rotation;
+
+	vec3 camera_position;
+	vec3 camera_rotation;
 
 	float *depth_buffer;
 
@@ -53,8 +57,11 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		goto terminate;
 	}
 
-	state->model_position = VEC3(0, 0, -3);
+	state->model_position = VEC3(0, 0, 0);
 	state->model_rotation = VEC3(0, 0, 0);
+
+	state->camera_position = VEC3(0, 0, 3);
+	state->camera_rotation = VEC3(0, 0, 0);
 
 	parse_data info = load_obj_from_file("suzanne.obj");
 	state->vert_data = info.positions;
@@ -96,6 +103,13 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 		case SDL_EVENT_QUIT:
 			return SDL_APP_SUCCESS;
 			break;
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+			SDL_SetWindowRelativeMouseMode(state->window, !SDL_GetWindowRelativeMouseMode(state->window));
+			break;
+		case SDL_EVENT_MOUSE_MOTION:
+			X(state->camera_rotation) -= event->motion.yrel / 600;
+			Y(state->camera_rotation) -= event->motion.xrel / 600;
+			break;
 	}
 
 	return SDL_APP_CONTINUE;
@@ -111,37 +125,40 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	const bool *keyboard_state = SDL_GetKeyboardState(NULL);
 
-	if(keyboard_state[SDL_SCANCODE_UP]) {
-		Y(state->model_position) += 0.1;
-	}
-	if(keyboard_state[SDL_SCANCODE_DOWN]) {
-		Y(state->model_position) -= 0.1;
+
+	if(keyboard_state[SDL_SCANCODE_LEFT]) {
+		Y(state->model_rotation) -= 0.1;
 	}
 	if(keyboard_state[SDL_SCANCODE_RIGHT]) {
-		X(state->model_position) += 0.1;
+		Y(state->model_rotation) += 0.1;
 	}
-	if(keyboard_state[SDL_SCANCODE_LEFT]) {
-		X(state->model_position) -= 0.1;
+	if(keyboard_state[SDL_SCANCODE_UP]) {
+		X(state->model_rotation) -= 0.1;
 	}
-	if(keyboard_state[SDL_SCANCODE_COMMA]) {
-		Z(state->model_position) += 0.1;
-	}
-	if(keyboard_state[SDL_SCANCODE_PERIOD]) {
-		Z(state->model_position) -= 0.1;
+	if(keyboard_state[SDL_SCANCODE_DOWN]) {
+		X(state->model_rotation) += 0.1;
 	}
 
 
 	if(keyboard_state[SDL_SCANCODE_W]) {
-		Y(state->model_rotation) += 0.1;
+		X(state->camera_position) -= sin(Y(state->camera_rotation)) * cos(X(state->camera_rotation)) * 0.1;
+		Z(state->camera_position) -= cos(Y(state->camera_rotation)) * cos(X(state->camera_rotation)) * 0.1;
+
+		Y(state->camera_position) += sin(X(state->camera_rotation)) * 0.1;
 	}
 	if(keyboard_state[SDL_SCANCODE_S]) {
-		Y(state->model_rotation) -= 0.1;
-	}
-	if(keyboard_state[SDL_SCANCODE_D]) {
-		X(state->model_rotation) += 0.1;
+		X(state->camera_position) += sin(Y(state->camera_rotation)) * cos(X(state->camera_rotation)) * 0.1;
+		Z(state->camera_position) += cos(Y(state->camera_rotation)) * cos(X(state->camera_rotation)) * 0.1;
+
+		Y(state->camera_position) -= sin(X(state->camera_rotation)) * 0.1;
 	}
 	if(keyboard_state[SDL_SCANCODE_A]) {
-		X(state->model_rotation) -= 0.1;
+		X(state->camera_position) -= cos(Y(state->camera_rotation)) * 0.1;
+		Z(state->camera_position) += sin(Y(state->camera_rotation)) * 0.1;
+	}
+	if(keyboard_state[SDL_SCANCODE_D]) {
+		X(state->camera_position) += cos(Y(state->camera_rotation)) * 0.1;
+		Z(state->camera_position) -= sin(Y(state->camera_rotation)) * 0.1;
 	}
 
 	
@@ -217,15 +234,17 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int vert_count = 36;*/
 
 
-	mat4 rotation_matrix = gen_transformation_matrix(state->model_position, state->model_rotation, VEC3(1,1,1));
+	mat4 model_matrix = gen_transformation_matrix(state->model_position, state->model_rotation, VEC3(1,1,1));
+	mat4 camera_matrix = gen_inverse_transformation_matrix(state->camera_position, state->camera_rotation, VEC3(1,1,1));
 	mat4 perspective_matrix = gen_perspective_matrix(3.141/2/2, 800./600, 0.1, 10);
+	mat4 perspective_camera_model_matrix = m4_m4_mul(perspective_matrix, m4_m4_mul(camera_matrix, model_matrix));
 	for(int i = 0; i < state->vert_count; i+=3) {
 
 		vec2 screen_dimensions = VEC2(state->screen_texture->w-1, state->screen_texture->h-1);
 
-		vec4 transformed_vertex1 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(state->vert_data[i + 0], 1)));
-		vec4 transformed_vertex2 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(state->vert_data[i + 1], 1)));
-		vec4 transformed_vertex3 = m4_v4_mul(perspective_matrix, m4_v4_mul(rotation_matrix,VEC4_V3(state->vert_data[i + 2], 1)));
+		vec4 transformed_vertex1 = m4_v4_mul(perspective_camera_model_matrix,VEC4_V3(state->vert_data[i + 0], 1));
+		vec4 transformed_vertex2 = m4_v4_mul(perspective_camera_model_matrix,VEC4_V3(state->vert_data[i + 1], 1));
+		vec4 transformed_vertex3 = m4_v4_mul(perspective_camera_model_matrix,VEC4_V3(state->vert_data[i + 2], 1));
 
 
 
@@ -308,7 +327,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 					coord /= depth;
 
 					normal /= (float)MAG3(normal);
-					normal = m4_v4_mul(rotation_matrix, VEC4_V3(normal, 0));
+					normal = m4_v4_mul(model_matrix, VEC4_V3(normal, 0));
 
 
 						float shading = DOT3(normal, VEC3(0, 1, 0)) * 0.5 + 0.5;
