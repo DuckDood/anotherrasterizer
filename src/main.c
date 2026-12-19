@@ -245,6 +245,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		 W(transformed_vertex2) = pre_div_w2;
 		 W(transformed_vertex3) = pre_div_w3;
 
+		
+
 
 
 		float min_z = fmin(fmin(Z(transformed_vertex1), Z(transformed_vertex2)), Z(transformed_vertex3));
@@ -258,6 +260,11 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		vec2 vertex1 = (XY(transformed_vertex1) * 0.5 + 0.5) * screen_dimensions;
 		vec2 vertex2 = (XY(transformed_vertex2) * 0.5 + 0.5) * screen_dimensions;
 		vec2 vertex3 = (XY(transformed_vertex3) * 0.5 + 0.5) * screen_dimensions;
+		
+		// https://stackoverflow.com/questions/9120032/determine-winding-of-a-2d-triangles-after-triangulation
+		vec3 cross = CROSS3(VEC3_V2(vertex2 - vertex1, 0), VEC3_V2(vertex3 - vertex2, 0));
+		if(Z(cross) < 0) continue;
+
 
 		vec2 min_coordinate = MAX2(VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3))), VEC2(0,0));
 		vec2 max_coordinate = MIN2(VEC2(fmax(fmax(X(vertex1), X(vertex2)), X(vertex3)), fmax(fmax(Y(vertex1), Y(vertex2)), Y(vertex3))), screen_dimensions);
