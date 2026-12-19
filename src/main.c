@@ -297,29 +297,19 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 				normal /= depth;
 				coord /= depth;
-				normal = normal * 0.5 + 0.5;
+
+				normal /= (float)MAG3(normal);
+				normal = m4_v4_mul(rotation_matrix, VEC4_V3(normal, 0));
+
 
 				if(z_depth < state->depth_buffer[y * 800 + x]) {
 					if(info.inside) {
-						//pixels[y * pitch32 + x] = pack_color32(r * 255 * info.weights[0], g * 255 * info.weights[1], b * 255 * info.weights[2], 255);
-						//pixels[y * pitch32 + x] = pack_color32(r * 255, g * 255, b * 255, 255);
-						//pixels[y * pitch32 + x] = pack_color32(normal[0] * 255, normal[1] * 255, normal[2] * 255, 255);
-						switch(SDL_GetTicks() / 1000 % 2) {
-						case 0:
-							{
-								int checker_index = ((int)(coord[0] * 10) + ((int)(coord[1] * 10) % 2)) % 2;
-								int r = checker_index * 255;
-								int b = checker_index * 255;
-								int g = 0;
-								pixels[y * pitch32 + x] = pack_color32(r, g, b, 255);
-							}
-							break;
-						case 1:
-							{
-								pixels[y * pitch32 + x] = pack_color32(normal[0] * 255, normal[1] * 255, normal[2] * 255, 255);
-							}
-							break;
-					}
+						float shading = DOT3(normal, VEC3(0, 1, 0)) * 0.5 + 0.5;
+						int checker_index = ((int)(coord[0] * 100) + ((int)(coord[1] * 100) % 2)) % 2;
+						int r = shading * checker_index * 255;
+						int b = shading * checker_index * 255;
+						int g = 0;
+						pixels[y * pitch32 + x] = pack_color32(r, g, b, 255);
 						state->depth_buffer[y * 800 + x] = z_depth;
 					}
 				}
