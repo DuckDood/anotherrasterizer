@@ -30,14 +30,14 @@ typedef struct {
 #define MAG3(a) (sqrt(DOT3(a,a)))
 #define MAG4(a) (sqrt(DOT4(a,a)))
 
-#define X(a) (a[0])
-#define XY(a) VEC2(a[0], a[1])
-#define XYZ(a) VEC3(a[0], a[1], a[2])
+#define X(a) ((a)[0])
+#define XY(a) VEC2((a)[0], (a)[1])
+#define XYZ(a) VEC3((a)[0], (a)[1], (a)[2])
 
-#define Y(a) (a[1])
-#define Z(a) (a[2])
+#define Y(a) ((a)[1])
+#define Z(a) ((a)[2])
 
-#define W(a) (a[3])
+#define W(a) ((a)[3])
 
 
 
