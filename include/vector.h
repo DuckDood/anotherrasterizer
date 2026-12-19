@@ -12,6 +12,8 @@ typedef struct {
 #define VEC3(x,y,z) (vec3){x, y, z}
 #define VEC4(x,y,z,w) (vec4){x, y, z, w}
 
+#define VEC3_V2(x,z) (vec3){(x)[0], (x)[1], z}
+
 #define VEC4_V3(x,w) (vec4){(x)[0], (x)[1], (x)[2], w}
 
 #define MIN2(a, b) VEC2(fmin((a)[0], (b)[0]), fmin((a)[1], (b)[1]))
@@ -21,6 +23,8 @@ typedef struct {
 #define DOT2(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1])
 #define DOT3(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2])
 #define DOT4(a,b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2] + (a)[3] * (b)[3])
+
+#define CROSS3(a,b) VEC3((a)[1] * (b)[2] - (a)[2] * (b)[1], (a)[2] * (b)[0] - (a)[0]*(b)[2], (a)[0] * (b)[1] - (a)[1]*(b)[0]);
 
 #define MAG2(a) (sqrt(DOT2(a,a)))
 #define MAG3(a) (sqrt(DOT3(a,a)))
