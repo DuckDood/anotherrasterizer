@@ -1,9 +1,11 @@
 #include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_video.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdbool.h>
 
+#define PIXEL_REDUCTION 4
 
 #define SDL_MAIN_USE_CALLBACKS 1
 #include <SDL3/SDL.h>
@@ -31,6 +33,9 @@ struct progstate {
 	vec3 *normal_data;
 	vec2 *coord_data;
 	int vert_count;
+
+
+	int width, height;
 };
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
@@ -46,16 +51,20 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		goto terminate;
 	}
 
-	if(!SDL_CreateWindowAndRenderer("rasterizer", 800, 600, 0, &state->window, &state->renderer)) {
+	state->width = 400;
+	state->height = 300;
+
+	if(!SDL_CreateWindowAndRenderer("rasterizer", state->width * PIXEL_REDUCTION, state->height * PIXEL_REDUCTION, SDL_WINDOW_RESIZABLE, &state->window, &state->renderer)) {
 		fprintf(stderr, "Failed to create SDL3 window or renderer: %s\n", SDL_GetError());
 		goto terminate;
 	}
 
-	state->screen_texture = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_ABGR32, SDL_TEXTUREACCESS_STREAMING, 800, 600);
+	state->screen_texture = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_ABGR32, SDL_TEXTUREACCESS_STREAMING, state->width, state->height);
 	if(state->screen_texture == NULL) {
 		fprintf(stderr, "Failed to create screen_texture: %s\n", SDL_GetError());
 		goto terminate;
 	}
+	SDL_SetTextureScaleMode(state->screen_texture, SDL_SCALEMODE_NEAREST);
 
 	state->model_position = VEC3(0, 0, 0);
 	state->model_rotation = VEC3(0, 0, 0);
@@ -69,7 +78,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->normal_data = info.normals;
 	state->vert_count = info.count;
 
-	state->depth_buffer = malloc(sizeof(float) * 800 * 600);
+	state->depth_buffer = malloc(sizeof(float) * state->width * state->height);
 
 
 	//return SDL_APP_SUCCESS;
@@ -107,8 +116,26 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			SDL_SetWindowRelativeMouseMode(state->window, !SDL_GetWindowRelativeMouseMode(state->window));
 			break;
 		case SDL_EVENT_MOUSE_MOTION:
-			X(state->camera_rotation) -= event->motion.yrel / 600;
-			Y(state->camera_rotation) -= event->motion.xrel / 600;
+			{
+				int y_size;
+				SDL_GetWindowSize(state->window, NULL, &y_size);
+				X(state->camera_rotation) -= event->motion.yrel / y_size;
+				Y(state->camera_rotation) -= event->motion.xrel / y_size;
+			}
+			break;
+		case SDL_EVENT_WINDOW_RESIZED:
+			state->width = event->window.data1 / PIXEL_REDUCTION;
+			state->height = event->window.data2 / PIXEL_REDUCTION;
+
+			SDL_DestroyTexture(state->screen_texture);
+			state->screen_texture = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_ABGR32, SDL_TEXTUREACCESS_STREAMING, state->width, state->height);
+			if(state->screen_texture == NULL) {
+				fprintf(stderr, "Failed to resize screen_texture: %s\n", SDL_GetError());
+				return SDL_APP_FAILURE;
+			}
+			SDL_SetTextureScaleMode(state->screen_texture, SDL_SCALEMODE_NEAREST);
+			free(state->depth_buffer);
+			state->depth_buffer = malloc(sizeof(float) * state->width * state->height);
 			break;
 	}
 
@@ -171,7 +198,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	for(int y = 0; y < state->screen_texture->h; ++y) {
 		for(int x = 0; x < state->screen_texture->w; ++x) {
 			pixels[y * pitch32 + x] = pack_color32(0, 0, 0, 255);
-			state->depth_buffer[y * 800 + x] = INFINITY;
+			state->depth_buffer[y * state->width + x] = INFINITY;
 		}
 	}
 
@@ -236,7 +263,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	mat4 model_matrix = gen_transformation_matrix(state->model_position, state->model_rotation, VEC3(1,1,1));
 	mat4 camera_matrix = gen_inverse_transformation_matrix(state->camera_position, state->camera_rotation, VEC3(1,1,1));
-	mat4 perspective_matrix = gen_perspective_matrix(3.141/2/2, 800./600, 0.1, 10);
+	mat4 perspective_matrix = gen_perspective_matrix(3.141/2/2, (float)state->width/state->height, 0.1, 10);
 	mat4 perspective_camera_model_matrix = m4_m4_mul(perspective_matrix, m4_m4_mul(camera_matrix, model_matrix));
 	for(int i = 0; i < state->vert_count; i+=3) {
 
@@ -309,7 +336,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 					float depth = DOT3(vertex_depths, info.weights);
 					float z_depth = DOT3(vertex_depths_z, info.weights);
-					if(z_depth < state->depth_buffer[y * 800 + x]) {
+					if(z_depth < state->depth_buffer[y * state->width + x]) {
 
 
 					vec2 coord = 
@@ -336,7 +363,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 						int b = shading * checker_index * 255;
 						int g = 0;
 						pixels[y * pitch32 + x] = pack_color32(r, g, b, 255);
-						state->depth_buffer[y * 800 + x] = z_depth;
+						state->depth_buffer[y * state->width + x] = z_depth;
 					}
 				}
 			}
