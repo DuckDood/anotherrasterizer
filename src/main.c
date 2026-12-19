@@ -276,34 +276,34 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 				// and https://www.youtube.com/watch?v=yyJ-hdISgnw
 				// https://www.youtube.com/watch?v=yyJ-hdISgnw helped with the entire project actually
 				tri_detection_data info = inside_tri(vertex1, vertex2, vertex3, VEC2(x,y));
-				vec3 vertex_depths = VEC3(W(transformed_vertex1), W(transformed_vertex2), W(transformed_vertex3));
+				if(info.inside) {
+					vec3 vertex_depths = VEC3(W(transformed_vertex1), W(transformed_vertex2), W(transformed_vertex3));
 
-				vec3 vertex_depths_z = VEC3(Z(transformed_vertex1), Z(transformed_vertex2), Z(transformed_vertex3));
+					vec3 vertex_depths_z = VEC3(Z(transformed_vertex1), Z(transformed_vertex2), Z(transformed_vertex3));
 
-				float depth = DOT3(vertex_depths, info.weights);
-				float z_depth = DOT3(vertex_depths_z, info.weights);
+					float depth = DOT3(vertex_depths, info.weights);
+					float z_depth = DOT3(vertex_depths_z, info.weights);
+					if(z_depth < state->depth_buffer[y * 800 + x]) {
 
 
-				vec2 coord = 
+					vec2 coord = 
 						state->coord_data[i + 0] * vertex_depths[0] * X(info.weights) +
 						state->coord_data[i + 1] * vertex_depths[1] * Y(info.weights) +
 						state->coord_data[i + 2] * vertex_depths[2] * Z(info.weights);
 					;
-				vec3 normal =
+					vec3 normal =
 						state->normal_data[i + 0] * vertex_depths[0] * X(info.weights) +
 						state->normal_data[i + 1] * vertex_depths[1] * Y(info.weights) +
 						state->normal_data[i + 2] * vertex_depths[2] * Z(info.weights)
-					;
+						;
 
-				normal /= depth;
-				coord /= depth;
+					normal /= depth;
+					coord /= depth;
 
-				normal /= (float)MAG3(normal);
-				normal = m4_v4_mul(rotation_matrix, VEC4_V3(normal, 0));
+					normal /= (float)MAG3(normal);
+					normal = m4_v4_mul(rotation_matrix, VEC4_V3(normal, 0));
 
 
-				if(z_depth < state->depth_buffer[y * 800 + x]) {
-					if(info.inside) {
 						float shading = DOT3(normal, VEC3(0, 1, 0)) * 0.5 + 0.5;
 						int checker_index = ((int)(coord[0] * 100) + ((int)(coord[1] * 100) % 2)) % 2;
 						int r = shading * checker_index * 255;
