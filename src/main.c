@@ -424,60 +424,19 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		}
 
 		for(int i = 0; i < tri_count; ++i) {
+			vertex a, b, c;
+			a.position = clipped_positions[0 + i * 3];
+			b.position = clipped_positions[1 + i * 3];
+			c.position = clipped_positions[2 + i * 3];
 
-			vec2 vertex1 = (XY(clipped_positions[0 + i * 3]) * 0.5 + 0.5) * screen_dimensions;
-			vec2 vertex2 = (XY(clipped_positions[1 + i * 3]) * 0.5 + 0.5) * screen_dimensions;
-			vec2 vertex3 = (XY(clipped_positions[2 + i * 3]) * 0.5 + 0.5) * screen_dimensions;
+			a.normal = clipped_normals[0 + i * 3];
+			b.normal = clipped_normals[1 + i * 3];
+			c.normal = clipped_normals[2 + i * 3];
 
-
-
-			vec2 min_coordinate = MAX2(VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3))), VEC2(0,0));
-			vec2 max_coordinate = MIN2(VEC2(fmax(fmax(X(vertex1), X(vertex2)), X(vertex3)), fmax(fmax(Y(vertex1), Y(vertex2)), Y(vertex3))), screen_dimensions);
-
-
-			for(int y = Y(min_coordinate); y <= Y(max_coordinate); ++y) {
-				for(int x = X(min_coordinate); x <= X(max_coordinate); ++x) {
-					// https://stackoverflow.com/questions/24441631/how-exactly-does-opengl-do-perspectively-correct-linear-interpolation helped a bit with this
-					// and https://www.youtube.com/watch?v=yyJ-hdISgnw
-					// https://www.youtube.com/watch?v=yyJ-hdISgnw helped with the entire project actually
-					tri_detection_data info = inside_tri(vertex1, vertex2, vertex3, VEC2(x,y));
-					if(info.inside) {
-						vec3 vertex_depths = VEC3(W(clipped_positions[0 + i * 3]), W(clipped_positions[1 + i * 3]), W(clipped_positions[2 + i * 3]));
-
-						vec3 vertex_depths_z = VEC3(Z(clipped_positions[0 + i * 3]), Z(clipped_positions[1 + i * 3]), Z(clipped_positions[2 + i * 3]));
-
-						float depth = DOT3(vertex_depths, info.weights);
-						float z_depth = DOT3(vertex_depths_z, info.weights);
-						if(z_depth < state->depth_buffer[y * state->width + x]) {
-							vec2 coord = 
-								clipped_coords[0 + i * 3] * vertex_depths[0] * X(info.weights) +
-								clipped_coords[1 + i * 3] * vertex_depths[1] * Y(info.weights) +
-								clipped_coords[2 + i * 3] * vertex_depths[2] * Z(info.weights);
-							;
-							vec3 normal =
-								clipped_normals[0 + i * 3] * vertex_depths[0] * X(info.weights) +
-								clipped_normals[0 + i * 3] * vertex_depths[1] * Y(info.weights) +
-								clipped_normals[0 + i * 3] * vertex_depths[2] * Z(info.weights)
-								;
-
-							normal /= depth;
-							coord /= depth;
-
-							normal /= (float)MAG3(normal);
-							normal = m4_v4_mul(model_matrix, VEC4_V3(normal, 0));
-
-
-							float shading = DOT3(normal, VEC3(0, 1, 0)) * 0.5 + 0.5;
-							int checker_index = ((int)(coord[0] * 100) + ((int)(coord[1] * 100) % 2)) % 2;
-							int r = shading * checker_index * 255;
-							int b = shading * checker_index * 255;
-							int g = 0;
-							pixels[y * pitch32 + x] = pack_color32(r, g, b, 255);
-							state->depth_buffer[y * state->width + x] = z_depth;
-						}
-					}
-				}
-			}
+			a.uv = clipped_coords[0 + i * 3];
+			b.uv = clipped_coords[1 + i * 3];
+			c.uv = clipped_coords[2 + i * 3];
+			rasterize_triangle(a, b, c, model_matrix, screen_dimensions, state->depth_buffer, state->width * sizeof(float), pixels, pitch);
 		}
 	}
 
