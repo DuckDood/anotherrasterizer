@@ -326,6 +326,14 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 					vec4 dst2 = clip_a? transformed_vertex2 : transformed_vertex1;
 					vec4 dst1 = clip_a? transformed_vertex3 : clip_b? transformed_vertex3 : transformed_vertex2;
 
+					vec2 src_coord = clip_a? state->coord_data[i + 0] : clip_b? state->coord_data[i + 1] : state->coord_data[i + 2];
+					vec2 dst2_coord = clip_a? state->coord_data[i + 1] : state->coord_data[i + 0];
+					vec2 dst1_coord = clip_a? state->coord_data[i + 2] : clip_b? state->coord_data[i + 2] : state->coord_data[i + 1];
+
+					vec4 src_normal = clip_a? state->normal_data[i + 0] : clip_b? state->normal_data[i + 1] : state->normal_data[i + 2];
+					vec4 dst2_normal = clip_a? state->normal_data[i + 1] : state->normal_data[i + 0];
+					vec4 dst1_normal = clip_a? state->normal_data[i + 2] : clip_b? state->normal_data[i + 2] : state->normal_data[i + 1];
+
 					float d1 = Z(src) - (-W(src));
 					float d2 = Z(dst1) - (-W(dst1));
 
@@ -342,18 +350,40 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 					clipped_positions[clip_b? 5 : 4] = dst2;
 					clipped_positions[clip_b? 4 : 5] = dst1;
 					clipped_positions[3] = src + (dst1-src) * t1;
+
+					clipped_coords[clip_b? 2 : 1] = src_coord + (dst1_coord-src_coord) * t1;
+					clipped_coords[clip_b? 1 : 2] = src_coord + (dst2_coord-src_coord) * t2;
+					clipped_coords[0] = dst2_coord;
+
+					clipped_coords[clip_b? 5 : 4] = dst2_coord;
+					clipped_coords[clip_b? 4 : 5] = dst1_coord;
+					clipped_coords[3] = src_coord + (dst1_coord-src_coord) * t1;
+
+					clipped_normals[clip_b? 2 : 1] = src_normal + (dst1_normal-src_normal) * t1;
+					clipped_normals[clip_b? 1 : 2] = src_normal + (dst2_normal-src_normal) * t2;
+					clipped_normals[0] = dst2_normal;
+
+					clipped_normals[clip_b? 5 : 4] = dst2_normal;
+					clipped_normals[clip_b? 4 : 5] = dst1_normal;
+					clipped_normals[3] = src_normal + (dst1_normal-src_normal) * t1;
 				}
 				break;
 
 			case 2:
 				{
 					tri_count = 1;
-					//vec4 src = clip_a? transformed_vertex1 : clip_b? transformed_vertex2 : transformed_vertex3;
-					//vec4 dst1 = clip_a? transformed_vertex2 : transformed_vertex1;
-					//vec4 dst2 = clip_a? transformed_vertex3 : clip_b? transformed_vertex3 : transformed_vertex2;
 					vec4 dst = clip_a? clip_b? transformed_vertex3 : transformed_vertex2 : transformed_vertex1;
 					vec4 src1 = clip_a? transformed_vertex1 : clip_b? transformed_vertex2 : transformed_vertex3;
 					vec4 src2 = clip_a? clip_b? transformed_vertex2 : transformed_vertex3 : clip_b? transformed_vertex3 : transformed_vertex1;
+
+					vec2 dst_coord = clip_a? clip_b? state->coord_data[i + 2] : state->coord_data[i + 1] : state->coord_data[i + 0];
+					vec2 src1_coord = clip_a? state->coord_data[i + 0] : clip_b? state->coord_data[i + 1] : state->coord_data[i + 2];
+					vec2 src2_coord = clip_a? clip_b? state->coord_data[i + 1] : state->coord_data[i + 2] : clip_b? state->coord_data[i + 2] : state->coord_data[i + 0];
+
+					vec4 dst_normal = clip_a? clip_b? state->normal_data[i + 2] : state->normal_data[i + 1] : state->normal_data[i + 0];
+					vec4 src1_normal = clip_a? state->normal_data[i + 0] : clip_b? state->normal_data[i + 1] : state->normal_data[i + 2];
+					vec4 src2_normal = clip_a? clip_b? state->normal_data[i + 1] : state->normal_data[i + 2] : clip_b? state->normal_data[i + 2] : state->normal_data[i + 0];
+
 
 					float d1 = Z(src1) - (-W(src1));
 					float d2 = Z(dst) - (-W(dst));
@@ -364,13 +394,17 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 					float t2 = d1/(d1-d2);
 
-					//clipped_positions[0] = src + (dst1-src) * t1;
-					//clipped_positions[1] = dst2;
-					//clipped_positions[2] = dst1;
-
 					clipped_positions[0] = dst;
 					clipped_positions[1] = src1 + (dst-src1) * t1;
 					clipped_positions[2] = src2 + (dst-src2) * t2;
+
+					clipped_coords[0] = dst_coord;
+					clipped_coords[1] = src1_coord + (dst_coord-src1_coord) * t1;
+					clipped_coords[2] = src2_coord + (dst_coord-src2_coord) * t2;
+
+					clipped_normals[0] = dst_normal;
+					clipped_normals[1] = src1_normal + (dst_normal-src1_normal) * t1;
+					clipped_normals[2] = src2_normal + (dst_normal-src2_normal) * t2;
 				}
 				break;
 			default: continue;
@@ -439,17 +473,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 							int r = shading * checker_index * 255;
 							int b = shading * checker_index * 255;
 							int g = 0;
-							if(tri_count == 2) {
-							if(i == 0)
-							pixels[y * pitch32 + x] = pack_color32(255, 255, 0, 255);
-								if(i == 1)
-							pixels[y * pitch32 + x] = pack_color32(255, 0, 255, 255);
-							} else if (clip_count == 2) {
-								pixels[y * pitch32 + x] = pack_color32(0, 255, 0, 255);
-							} 
-							else{
 							pixels[y * pitch32 + x] = pack_color32(r, g, b, 255);
-							}
 							state->depth_buffer[y * state->width + x] = z_depth;
 						}
 					}
