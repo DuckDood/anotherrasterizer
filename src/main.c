@@ -72,7 +72,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->camera_position = VEC3(0, 0, 3);
 	state->camera_rotation = VEC3(0, 0, 0);
 
-	parse_data info = load_obj_from_file("suzanne.obj");
+	parse_data info = load_obj_from_file("cube.obj");
 	state->vert_data = info.positions;
 	state->coord_data = info.texture_coordinates;
 	state->normal_data = info.normals;
@@ -335,21 +335,13 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 					float t2 = d1/(d1-d2);
 
-					clipped_positions[2] = src + (dst1-src) * t1;
-					clipped_positions[1] = src + (dst2-src) * t2;
+					clipped_positions[clip_b? 2 : 1] = src + (dst1-src) * t1;
+					clipped_positions[clip_b? 1 : 2] = src + (dst2-src) * t2;
 					clipped_positions[0] = dst2;
 
-					clipped_positions[5] = dst2;
-					clipped_positions[4] = dst1;
+					clipped_positions[clip_b? 5 : 4] = dst2;
+					clipped_positions[clip_b? 4 : 5] = dst1;
 					clipped_positions[3] = src + (dst1-src) * t1;
-					/*clipped_positions[0] = src + (dst1-src) * t1;
-					clipped_positions[1] = src + (dst2-src) * t2;
-					//clipped_positions[1] = dst1;
-					clipped_positions[2] = dst2;
-
-					clipped_positions[3] = dst1;
-					clipped_positions[4] = dst2;
-					clipped_positions[5] = src + (dst2-src) * t2;*/
 				}
 				break;
 
