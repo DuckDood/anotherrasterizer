@@ -72,7 +72,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->camera_position = VEC3(0, 0, 3);
 	state->camera_rotation = VEC3(0, 0, 0);
 
-	parse_data info = load_obj_from_file("cube.obj");
+	parse_data info = load_obj_from_file("suzanne.obj");
 	state->vert_data = info.positions;
 	state->coord_data = info.texture_coordinates;
 	state->normal_data = info.normals;
@@ -275,6 +275,10 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		vec4 transformed_vertex2 = m4_v4_mul(perspective_camera_model_matrix,VEC4_V3(state->vert_data[i + 1], 1));
 		vec4 transformed_vertex3 = m4_v4_mul(perspective_camera_model_matrix,VEC4_V3(state->vert_data[i + 2], 1));
 
+		// https://stackoverflow.com/questions/9120032/determine-winding-of-a-2d-triangles-after-triangulation
+		vec3 cross = CROSS3(VEC3_V2(XY(transformed_vertex2) - XY(transformed_vertex1), 0), VEC3_V2(XY(transformed_vertex3) - XY(transformed_vertex2), 0));
+		if(Z(cross) < 0) continue;
+
 
 		 bool clip_a = false;
 		 bool clip_b = false;
@@ -343,28 +347,28 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 					float t2 = d1/(d1-d2);
 
-					clipped_positions[clip_b? 2 : 1] = src + (dst1-src) * t1;
-					clipped_positions[clip_b? 1 : 2] = src + (dst2-src) * t2;
+					clipped_positions[2] = src + (dst1-src) * t1;
+					clipped_positions[1] = src + (dst2-src) * t2;
 					clipped_positions[0] = dst2;
 
-					clipped_positions[clip_b? 5 : 4] = dst2;
-					clipped_positions[clip_b? 4 : 5] = dst1;
+					clipped_positions[5] = dst2;
+					clipped_positions[4] = dst1;
 					clipped_positions[3] = src + (dst1-src) * t1;
 
-					clipped_coords[clip_b? 2 : 1] = src_coord + (dst1_coord-src_coord) * t1;
-					clipped_coords[clip_b? 1 : 2] = src_coord + (dst2_coord-src_coord) * t2;
+					clipped_coords[2] = src_coord + (dst1_coord-src_coord) * t1;
+					clipped_coords[1] = src_coord + (dst2_coord-src_coord) * t2;
 					clipped_coords[0] = dst2_coord;
 
-					clipped_coords[clip_b? 5 : 4] = dst2_coord;
-					clipped_coords[clip_b? 4 : 5] = dst1_coord;
+					clipped_coords[5] = dst2_coord;
+					clipped_coords[4] = dst1_coord;
 					clipped_coords[3] = src_coord + (dst1_coord-src_coord) * t1;
 
-					clipped_normals[clip_b? 2 : 1] = src_normal + (dst1_normal-src_normal) * t1;
-					clipped_normals[clip_b? 1 : 2] = src_normal + (dst2_normal-src_normal) * t2;
+					clipped_normals[2] = src_normal + (dst1_normal-src_normal) * t1;
+					clipped_normals[1] = src_normal + (dst2_normal-src_normal) * t2;
 					clipped_normals[0] = dst2_normal;
 
-					clipped_normals[clip_b? 5 : 4] = dst2_normal;
-					clipped_normals[clip_b? 4 : 5] = dst1_normal;
+					clipped_normals[5] = dst2_normal;
+					clipped_normals[4] = dst1_normal;
 					clipped_normals[3] = src_normal + (dst1_normal-src_normal) * t1;
 				}
 				break;
@@ -425,9 +429,6 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			vec2 vertex2 = (XY(clipped_positions[1 + i * 3]) * 0.5 + 0.5) * screen_dimensions;
 			vec2 vertex3 = (XY(clipped_positions[2 + i * 3]) * 0.5 + 0.5) * screen_dimensions;
 
-			// https://stackoverflow.com/questions/9120032/determine-winding-of-a-2d-triangles-after-triangulation
-			vec3 cross = CROSS3(VEC3_V2(vertex2 - vertex1, 0), VEC3_V2(vertex3 - vertex2, 0));
-			if(Z(cross) < 0) continue;
 
 
 			vec2 min_coordinate = MAX2(VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3))), VEC2(0,0));
@@ -448,8 +449,6 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 						float depth = DOT3(vertex_depths, info.weights);
 						float z_depth = DOT3(vertex_depths_z, info.weights);
 						if(z_depth < state->depth_buffer[y * state->width + x]) {
-
-
 							vec2 coord = 
 								clipped_coords[0 + i * 3] * vertex_depths[0] * X(info.weights) +
 								clipped_coords[1 + i * 3] * vertex_depths[1] * Y(info.weights) +
