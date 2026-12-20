@@ -263,8 +263,10 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	mat4 model_matrix = gen_transformation_matrix(state->model_position, state->model_rotation, VEC3(1,1,1));
 	mat4 camera_matrix = gen_inverse_transformation_matrix(state->camera_position, state->camera_rotation, VEC3(1,1,1));
-	mat4 perspective_matrix = gen_perspective_matrix(3.141/2/2, (float)state->width/state->height, 0.1, 10);
+	mat4 perspective_matrix = gen_perspective_matrix(3.141/2/2, (float)state->width/state->height, 1, 10);
 	mat4 perspective_camera_model_matrix = m4_m4_mul(perspective_matrix, m4_m4_mul(camera_matrix, model_matrix));
+
+	
 	for(int i = 0; i < state->vert_count; i+=3) {
 
 		vec2 screen_dimensions = VEC2(state->screen_texture->w-1, state->screen_texture->h-1);
@@ -274,96 +276,190 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		vec4 transformed_vertex3 = m4_v4_mul(perspective_camera_model_matrix,VEC4_V3(state->vert_data[i + 2], 1));
 
 
+		 bool clip_a = false;
+		 bool clip_b = false;
 
-		W(transformed_vertex1) = 1/W(transformed_vertex1);
-		W(transformed_vertex2) = 1/W(transformed_vertex2);
-		W(transformed_vertex3) = 1/W(transformed_vertex3);
-
-		float pre_div_w1 = W(transformed_vertex1);
-		float pre_div_w2 = W(transformed_vertex2);
-		float pre_div_w3 = W(transformed_vertex3);
-
-		transformed_vertex1 *= W(transformed_vertex1);
-		transformed_vertex2 *= W(transformed_vertex2);
-		transformed_vertex3 *= W(transformed_vertex3);
-
-		 W(transformed_vertex1) = pre_div_w1;
-		 W(transformed_vertex2) = pre_div_w2;
-		 W(transformed_vertex3) = pre_div_w3;
-
+		 int clip_count = 0;
 		
+		 if(Z(transformed_vertex1) < -W(transformed_vertex1)) {
+			clip_a = true;
+			clip_count++;
+		 }
+		 if(Z(transformed_vertex2) < -W(transformed_vertex2)) {
+			clip_b = true;
+			clip_count++;
+
+		 }
+		 if(Z(transformed_vertex3) < -W(transformed_vertex3)) {
+			clip_count++;
+		 }
+
+		 //if(clip_count >= 3) continue;
+
+		 vec4 clipped_positions[6];
+		 vec4 clipped_normals[6];
+		 vec2 clipped_coords[6];
+		 int tri_count = 0;
+
+		 switch(clip_count) {
+			case 0:
+				tri_count = 1;
+				clipped_positions[0] = transformed_vertex1;
+				clipped_normals[0] = state->normal_data[i];
+				clipped_coords[0] = state->coord_data[i];
+
+				clipped_positions[1] = transformed_vertex2;
+				clipped_normals[1] = state->normal_data[i + 1];
+				clipped_coords[1] = state->coord_data[i + 1];
+
+				clipped_positions[2] = transformed_vertex3;
+				clipped_normals[2] = state->normal_data[i + 2];
+				clipped_coords[2] = state->coord_data[i + 2];
+				break;
+
+			case 1:
+				{
+					tri_count = 2;
+					// https://stackoverflow.com/questions/74911430/how-can-i-near-clip-vertices-in-homogenous-clip-space-w-xyz-w
+					// https://www.youtube.com/watch?v=yyJ-hdISgnw
+					vec4 src = clip_a? transformed_vertex1 : clip_b? transformed_vertex2 : transformed_vertex3;
+					vec4 dst2 = clip_a? transformed_vertex2 : transformed_vertex1;
+					vec4 dst1 = clip_a? transformed_vertex3 : clip_b? transformed_vertex3 : transformed_vertex2;
+
+					float d1 = Z(src) - (-W(src));
+					float d2 = Z(dst1) - (-W(dst1));
+
+					float t1 = d1/(d1-d2);
+
+					d2 = Z(dst2) - (-W(dst2));
+
+					float t2 = d1/(d1-d2);
+
+					clipped_positions[2] = src + (dst1-src) * t1;
+					clipped_positions[1] = src + (dst2-src) * t2;
+					clipped_positions[0] = dst2;
+
+					clipped_positions[5] = dst2;
+					clipped_positions[4] = dst1;
+					clipped_positions[3] = src + (dst1-src) * t1;
+					/*clipped_positions[0] = src + (dst1-src) * t1;
+					clipped_positions[1] = src + (dst2-src) * t2;
+					//clipped_positions[1] = dst1;
+					clipped_positions[2] = dst2;
+
+					clipped_positions[3] = dst1;
+					clipped_positions[4] = dst2;
+					clipped_positions[5] = src + (dst2-src) * t2;*/
+				}
+				break;
+
+			case 2:
+				{
+					tri_count = 1;
+					//vec4 src = clip_a? transformed_vertex1 : clip_b? transformed_vertex2 : transformed_vertex3;
+					//vec4 dst1 = clip_a? transformed_vertex2 : transformed_vertex1;
+					//vec4 dst2 = clip_a? transformed_vertex3 : clip_b? transformed_vertex3 : transformed_vertex2;
+					vec4 dst = clip_a? clip_b? transformed_vertex3 : transformed_vertex2 : transformed_vertex1;
+					vec4 src1 = clip_a? transformed_vertex1 : clip_b? transformed_vertex2 : transformed_vertex3;
+					vec4 src2 = clip_a? clip_b? transformed_vertex2 : transformed_vertex3 : clip_b? transformed_vertex3 : transformed_vertex1;
+
+					float d1 = Z(src1) - (-W(src1));
+					float d2 = Z(dst) - (-W(dst));
+
+					float t1 = d1/(d1-d2);
+
+					d1 = Z(src2) - (-W(src2));
+
+					float t2 = d1/(d1-d2);
+
+					//clipped_positions[0] = src + (dst1-src) * t1;
+					//clipped_positions[1] = dst2;
+					//clipped_positions[2] = dst1;
+
+					clipped_positions[0] = dst;
+					clipped_positions[1] = src1 + (dst-src1) * t1;
+					clipped_positions[2] = src2 + (dst-src2) * t2;
+				}
+				break;
+			default: continue;
+
+		 }
+		 
 
 
-
-		float min_z = fmin(fmin(Z(transformed_vertex1), Z(transformed_vertex2)), Z(transformed_vertex3));
-		float max_z = fmax(fmax(Z(transformed_vertex1), Z(transformed_vertex2)), Z(transformed_vertex3));
-		if(min_z < -1 || max_z > 1) {
-			continue;
+		for(int i = 0; i < tri_count * 3; ++i) {
+			float pre_div_w = 1/W(clipped_positions[i]);
+			clipped_positions[i] *= pre_div_w;
+			W(clipped_positions[i]) = pre_div_w;
 		}
 
+		for(int i = 0; i < tri_count; ++i) {
+
+			vec2 vertex1 = (XY(clipped_positions[0 + i * 3]) * 0.5 + 0.5) * screen_dimensions;
+			vec2 vertex2 = (XY(clipped_positions[1 + i * 3]) * 0.5 + 0.5) * screen_dimensions;
+			vec2 vertex3 = (XY(clipped_positions[2 + i * 3]) * 0.5 + 0.5) * screen_dimensions;
+
+			// https://stackoverflow.com/questions/9120032/determine-winding-of-a-2d-triangles-after-triangulation
+			vec3 cross = CROSS3(VEC3_V2(vertex2 - vertex1, 0), VEC3_V2(vertex3 - vertex2, 0));
+			if(Z(cross) < 0) continue;
 
 
-		vec2 vertex1 = (XY(transformed_vertex1) * 0.5 + 0.5) * screen_dimensions;
-		vec2 vertex2 = (XY(transformed_vertex2) * 0.5 + 0.5) * screen_dimensions;
-		vec2 vertex3 = (XY(transformed_vertex3) * 0.5 + 0.5) * screen_dimensions;
-		
-		// https://stackoverflow.com/questions/9120032/determine-winding-of-a-2d-triangles-after-triangulation
-		vec3 cross = CROSS3(VEC3_V2(vertex2 - vertex1, 0), VEC3_V2(vertex3 - vertex2, 0));
-		if(Z(cross) < 0) continue;
+			vec2 min_coordinate = MAX2(VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3))), VEC2(0,0));
+			vec2 max_coordinate = MIN2(VEC2(fmax(fmax(X(vertex1), X(vertex2)), X(vertex3)), fmax(fmax(Y(vertex1), Y(vertex2)), Y(vertex3))), screen_dimensions);
 
 
-		vec2 min_coordinate = MAX2(VEC2(fmin(fmin(X(vertex1), X(vertex2)), X(vertex3)), fmin(fmin(Y(vertex1), Y(vertex2)), Y(vertex3))), VEC2(0,0));
-		vec2 max_coordinate = MIN2(VEC2(fmax(fmax(X(vertex1), X(vertex2)), X(vertex3)), fmax(fmax(Y(vertex1), Y(vertex2)), Y(vertex3))), screen_dimensions);
+			for(int y = Y(min_coordinate); y <= Y(max_coordinate); ++y) {
+				for(int x = X(min_coordinate); x <= X(max_coordinate); ++x) {
+					// https://stackoverflow.com/questions/24441631/how-exactly-does-opengl-do-perspectively-correct-linear-interpolation helped a bit with this
+					// and https://www.youtube.com/watch?v=yyJ-hdISgnw
+					// https://www.youtube.com/watch?v=yyJ-hdISgnw helped with the entire project actually
+					tri_detection_data info = inside_tri(vertex1, vertex2, vertex3, VEC2(x,y));
+					if(info.inside) {
+						vec3 vertex_depths = VEC3(W(clipped_positions[0 + i * 3]), W(clipped_positions[1 + i * 3]), W(clipped_positions[2 + i * 3]));
+
+						vec3 vertex_depths_z = VEC3(Z(clipped_positions[0 + i * 3]), Z(clipped_positions[1 + i * 3]), Z(clipped_positions[2 + i * 3]));
+
+						float depth = DOT3(vertex_depths, info.weights);
+						float z_depth = DOT3(vertex_depths_z, info.weights);
+						if(z_depth < state->depth_buffer[y * state->width + x]) {
 
 
-		srand(i);
-		float r = rand() / (double)RAND_MAX;
-		//float r = i *;
-		float g = rand() / (double)RAND_MAX;
-		float b = rand() / (double)RAND_MAX;
+							vec2 coord = 
+								clipped_coords[0 + i * 3] * vertex_depths[0] * X(info.weights) +
+								clipped_coords[1 + i * 3] * vertex_depths[1] * Y(info.weights) +
+								clipped_coords[2 + i * 3] * vertex_depths[2] * Z(info.weights);
+							;
+							vec3 normal =
+								clipped_normals[0 + i * 3] * vertex_depths[0] * X(info.weights) +
+								clipped_normals[0 + i * 3] * vertex_depths[1] * Y(info.weights) +
+								clipped_normals[0 + i * 3] * vertex_depths[2] * Z(info.weights)
+								;
+
+							normal /= depth;
+							coord /= depth;
+
+							normal /= (float)MAG3(normal);
+							normal = m4_v4_mul(model_matrix, VEC4_V3(normal, 0));
 
 
-		for(int y = Y(min_coordinate); y <= Y(max_coordinate); ++y) {
-			for(int x = X(min_coordinate); x <= X(max_coordinate); ++x) {
-				// https://stackoverflow.com/questions/24441631/how-exactly-does-opengl-do-perspectively-correct-linear-interpolation helped a bit with this
-				// and https://www.youtube.com/watch?v=yyJ-hdISgnw
-				// https://www.youtube.com/watch?v=yyJ-hdISgnw helped with the entire project actually
-				tri_detection_data info = inside_tri(vertex1, vertex2, vertex3, VEC2(x,y));
-				if(info.inside) {
-					vec3 vertex_depths = VEC3(W(transformed_vertex1), W(transformed_vertex2), W(transformed_vertex3));
-
-					vec3 vertex_depths_z = VEC3(Z(transformed_vertex1), Z(transformed_vertex2), Z(transformed_vertex3));
-
-					float depth = DOT3(vertex_depths, info.weights);
-					float z_depth = DOT3(vertex_depths_z, info.weights);
-					if(z_depth < state->depth_buffer[y * state->width + x]) {
-
-
-					vec2 coord = 
-						state->coord_data[i + 0] * vertex_depths[0] * X(info.weights) +
-						state->coord_data[i + 1] * vertex_depths[1] * Y(info.weights) +
-						state->coord_data[i + 2] * vertex_depths[2] * Z(info.weights);
-					;
-					vec3 normal =
-						state->normal_data[i + 0] * vertex_depths[0] * X(info.weights) +
-						state->normal_data[i + 1] * vertex_depths[1] * Y(info.weights) +
-						state->normal_data[i + 2] * vertex_depths[2] * Z(info.weights)
-						;
-
-					normal /= depth;
-					coord /= depth;
-
-					normal /= (float)MAG3(normal);
-					normal = m4_v4_mul(model_matrix, VEC4_V3(normal, 0));
-
-
-						float shading = DOT3(normal, VEC3(0, 1, 0)) * 0.5 + 0.5;
-						int checker_index = ((int)(coord[0] * 100) + ((int)(coord[1] * 100) % 2)) % 2;
-						int r = shading * checker_index * 255;
-						int b = shading * checker_index * 255;
-						int g = 0;
-						pixels[y * pitch32 + x] = pack_color32(r, g, b, 255);
-						state->depth_buffer[y * state->width + x] = z_depth;
+							float shading = DOT3(normal, VEC3(0, 1, 0)) * 0.5 + 0.5;
+							int checker_index = ((int)(coord[0] * 100) + ((int)(coord[1] * 100) % 2)) % 2;
+							int r = shading * checker_index * 255;
+							int b = shading * checker_index * 255;
+							int g = 0;
+							if(tri_count == 2) {
+							if(i == 0)
+							pixels[y * pitch32 + x] = pack_color32(255, 255, 0, 255);
+								if(i == 1)
+							pixels[y * pitch32 + x] = pack_color32(255, 0, 255, 255);
+							} else if (clip_count == 2) {
+								pixels[y * pitch32 + x] = pack_color32(0, 255, 0, 255);
+							} 
+							else{
+							pixels[y * pitch32 + x] = pack_color32(r, g, b, 255);
+							}
+							state->depth_buffer[y * state->width + x] = z_depth;
+						}
 					}
 				}
 			}
