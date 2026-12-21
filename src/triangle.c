@@ -29,7 +29,6 @@ static uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
 }
 
-
 void rasterize_triangle(vertex a, vertex b, vertex c, mat4 normal_matrix, vec2 screen_dimensions, float *depth_buffer, int depth_pitch, uint32_t *pixel_buffer, int pixel_pitch) {
 	int depth_pitch32 = depth_pitch / sizeof(float);
 	int pixel_pitch32 = pixel_pitch / sizeof(uint32_t);
@@ -99,8 +98,10 @@ void draw_triangle(vertex a, vertex b, vertex c, mat4 perspective_view_model_mat
 	
 
 	// https://stackoverflow.com/questions/9120032/determine-winding-of-a-2d-triangles-after-triangulation
-	vec3 cross = CROSS3(VEC3_V2(XY(b.position) - XY(a.position), 0), VEC3_V2(XY(c.position) - XY(b.position), 0));
-	if(Z(cross) < 0) return;
+	vec3 cross = CROSS3(VEC3_V2(XY(b.position/W(b.position)) - XY(a.position/W(a.position)), 0), VEC3_V2(XY(c.position/W(c.position)) - XY(b.position/W(b.position)), 0));
+	if(fmin(fmin(W(a.position), W(b.position)), W(c.position)) > 0) {
+		if(Z(cross) < 0) return;
+	}
 
 
 	bool clip_a = false;
