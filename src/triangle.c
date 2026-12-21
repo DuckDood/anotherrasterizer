@@ -76,7 +76,8 @@ void rasterize_triangle(vertex a, vertex b, vertex c, mat4 normal_matrix, vec2 s
 					normal /= (float)MAG3(normal);
 					normal = m4_v4_mul(normal_matrix, VEC4_V3(normal, 0));
 
-					float shading = DOT3(normal, VEC3(0, 1, 0)) * 0.5 + 0.5;
+					vec3 light_dir = VEC3(0.436436, 0.872872, 0.218218);
+					float shading = DOT3(normal, light_dir) * 0.5 + 0.5;
 					int checker_index =
 						((int)(coord[0] * 100) + ((int)(coord[1] * 100) % 2)) % 2;
 					int r = shading * checker_index * 255;
