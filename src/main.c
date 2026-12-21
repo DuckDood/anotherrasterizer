@@ -269,11 +269,11 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_RenderPresent(state->renderer);
 
 	float frametime = (SDL_GetTicksNS() - start_time) / 1000000.;
-	printf("\rframetime : %fms", frametime);
-	fflush(stdout);
+	//printf("\rframetime : %fms", frametime);
+	//fflush(stdout);
 
-	if(frametime < 1000/60.) {
-		SDL_Delay(1000/60. - frametime);
+	if(frametime < 1000/30.) {
+		SDL_Delay(1000/30. - frametime);
 	}
 	return SDL_APP_CONTINUE;
 }
