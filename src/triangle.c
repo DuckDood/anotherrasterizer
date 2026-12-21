@@ -29,7 +29,7 @@ static uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
 }
 
-void rasterize_triangle(vertex a, vertex b, vertex c, mat4 normal_matrix, vec2 screen_dimensions, float *depth_buffer, int depth_pitch, uint32_t *pixel_buffer, int pixel_pitch) {
+void rasterize_triangle(vertex a, vertex b, vertex c, mat4 normal_matrix, vec2 screen_dimensions, float *depth_buffer, int depth_pitch, uint32_t *pixel_buffer, int pixel_pitch, int material) {
 	int depth_pitch32 = depth_pitch / sizeof(float);
 	int pixel_pitch32 = pixel_pitch / sizeof(uint32_t);
 
@@ -78,11 +78,31 @@ void rasterize_triangle(vertex a, vertex b, vertex c, mat4 normal_matrix, vec2 s
 
 					vec3 light_dir = VEC3(0.436436, 0.872872, 0.218218);
 					float shading = DOT3(normal, light_dir) * 0.5 + 0.5;
-					int checker_index =
-						((int)(coord[0] * 100) + ((int)(coord[1] * 100) % 2)) % 2;
-					int r = shading * checker_index * 255;
-					int b = shading * checker_index * 255;
-					int g = 0;
+					int r;
+					int b;
+					int g;
+					switch(material) {
+						default:
+						case 0:
+							{
+								int checker_index =
+									((int)(coord[0] * 100) + ((int)(coord[1] * 100) % 2)) % 2;
+								r = shading * checker_index * 255;
+								b = shading * checker_index * 255;
+								g = 0;
+							}
+						break;
+						case 1:
+							{
+								float mat_index = sin(coord[0] * 100) * 0.5 + 0.5;
+								float mat_index_2 = sin(coord[1] * 100) * 0.5 + 0.5; 
+								r = sqrt(mat_index * 255*255) * shading;
+								g = sqrt((1-mat_index) * 255*255) * shading;
+								b = mat_index_2 * 255 * shading;
+									
+							}
+						break;
+					}
 					pixel_buffer[y * pixel_pitch32 + x] = pack_color32(r, g, b, 255);
 					depth_buffer[y * depth_pitch32 + x] = z_depth;
 				}
@@ -91,7 +111,7 @@ void rasterize_triangle(vertex a, vertex b, vertex c, mat4 normal_matrix, vec2 s
 	}
 }
 
-void draw_triangle(vertex a, vertex b, vertex c, mat4 perspective_view_model_matrix, mat4 normal_matrix, vec2 screen_dimensions, float *depth_buffer, int depth_pitch, uint32_t *pixel_buffer, int pixel_pitch) {
+void draw_triangle(vertex a, vertex b, vertex c, mat4 perspective_view_model_matrix, mat4 normal_matrix, vec2 screen_dimensions, float *depth_buffer, int depth_pitch, uint32_t *pixel_buffer, int pixel_pitch, int material) {
 	a.position = m4_v4_mul(perspective_view_model_matrix, a.position);
 	b.position = m4_v4_mul(perspective_view_model_matrix, b.position);
 	c.position = m4_v4_mul(perspective_view_model_matrix, c.position);
@@ -261,6 +281,6 @@ void draw_triangle(vertex a, vertex b, vertex c, mat4 perspective_view_model_mat
 		a.uv = clipped_coords[i * 3];
 		b.uv = clipped_coords[1 + i * 3];
 		c.uv = clipped_coords[2 + i * 3];
-		rasterize_triangle(a, b, c, normal_matrix, screen_dimensions, depth_buffer, depth_pitch, pixel_buffer, pixel_pitch);
+		rasterize_triangle(a, b, c, normal_matrix, screen_dimensions, depth_buffer, depth_pitch, pixel_buffer, pixel_pitch, material);
 	}
 }

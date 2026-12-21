@@ -17,6 +17,6 @@ typedef struct {
 	vec2 uv;
 } vertex;
 
-void rasterize_triangle(vertex a, vertex b, vertex c, mat4 normal_matrix, vec2 screen_dimensions, float *depth_buffer, int depth_pitch, uint32_t *pixel_buffer, int pixel_pitch);
+void rasterize_triangle(vertex a, vertex b, vertex c, mat4 normal_matrix, vec2 screen_dimensions, float *depth_buffer, int depth_pitch, uint32_t *pixel_buffer, int pixel_pitch, int material);
 
-void draw_triangle(vertex a, vertex b, vertex c, mat4 perspective_view_model_matrix, mat4 normal_matrix, vec2 screen_dimensions, float *depth_buffer, int depth_pitch, uint32_t *pixel_buffer, int pixel_pitch);
+void draw_triangle(vertex a, vertex b, vertex c, mat4 perspective_view_model_matrix, mat4 normal_matrix, vec2 screen_dimensions, float *depth_buffer, int depth_pitch, uint32_t *pixel_buffer, int pixel_pitch, int material);

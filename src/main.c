@@ -242,7 +242,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		a.uv = state->monkey.uv_data[0 + i];
 		b.uv = state->monkey.uv_data[1 + i];
 		c.uv = state->monkey.uv_data[2 + i];
-		draw_triangle(a, b, c, perspective_camera_monkey_matrix, monkey_matrix, screen_dimensions, state->depth_buffer, state->width * sizeof(float), pixels, pitch);
+		draw_triangle(a, b, c, perspective_camera_monkey_matrix, monkey_matrix, screen_dimensions, state->depth_buffer, state->width * sizeof(float), pixels, pitch, 1);
 	}
 
 	for(int i = 0; i < state->cube.vertex_count; i+=3) {
@@ -259,7 +259,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		a.uv = state->cube.uv_data[0 + i];
 		b.uv = state->cube.uv_data[1 + i];
 		c.uv = state->cube.uv_data[2 + i];
-		draw_triangle(a, b, c, perspective_camera_cube_matrix, cube_matrix, screen_dimensions, state->depth_buffer, state->width * sizeof(float), pixels, pitch);
+		draw_triangle(a, b, c, perspective_camera_cube_matrix, cube_matrix, screen_dimensions, state->depth_buffer, state->width * sizeof(float), pixels, pitch, 0);
 	}
 
 	SDL_UnlockTexture(state->screen_texture);
