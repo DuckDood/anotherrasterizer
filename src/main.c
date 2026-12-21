@@ -16,6 +16,16 @@
 #include <triangle.h>
 #include <parser.h>
 
+typedef struct {
+	mat4 matrix;
+	mat4 normal_matrix;
+	vec3 *vertex_data;
+	vec3 *normal_data;
+	vec2 *uv_data;
+
+	int vertex_count;
+} model;
+
 struct progstate {
 	SDL_Window *window;
 	SDL_Renderer *renderer;
@@ -29,11 +39,9 @@ struct progstate {
 
 	float *depth_buffer;
 
-	vec3 *vert_data;
-	vec3 *normal_data;
-	vec2 *coord_data;
-	int vert_count;
+	model monkey;
 
+	model cube;
 
 	int width, height;
 };
@@ -73,10 +81,16 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->camera_rotation = VEC3(0, 0, 0);
 
 	parse_data info = load_obj_from_file("suzanne.obj");
-	state->vert_data = info.positions;
-	state->coord_data = info.texture_coordinates;
-	state->normal_data = info.normals;
-	state->vert_count = info.count;
+	state->monkey.vertex_data = info.positions;
+	state->monkey.uv_data = info.texture_coordinates;
+	state->monkey.normal_data = info.normals;
+	state->monkey.vertex_count = info.count;
+
+	info = load_obj_from_file("cube.obj");
+	state->cube.vertex_data = info.positions;
+	state->cube.uv_data = info.texture_coordinates;
+	state->cube.normal_data = info.normals;
+	state->cube.vertex_count = info.count;
 
 	state->depth_buffer = malloc(sizeof(float) * state->width * state->height);
 
@@ -142,7 +156,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 	return SDL_APP_CONTINUE;
 }
 
-uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+static uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
 }
 
@@ -165,6 +179,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	if(keyboard_state[SDL_SCANCODE_DOWN]) {
 		X(state->model_rotation) += 0.1;
 	}
+	Y(state->model_rotation) += 0.01;
 
 
 	if(keyboard_state[SDL_SCANCODE_W]) {
@@ -202,87 +217,49 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		}
 	}
 
-	/*vec3 vert_data[] = { // two faces
-		// front face
-		{-0.5, 0.5,  0.5},
-		{-0.5, -0.5,  0.5},
-		{0.5, -0.5,  0.5},
-
-		{-0.5, 0.5,  0.5},
-		{0.5, -0.5,  0.5},
-		{0.5, 0.5,  0.5},
-
-		// back face
-		{0.5, -0.5,  -0.5},
-		{-0.5, -0.5,  -0.5},
-		{-0.5, 0.5,  -0.5},
-
-		{0.5, 0.5,  -0.5},
-		{0.5, -0.5,  -0.5},
-		{-0.5, 0.5,  -0.5},
 
 
-		// left face
-		{-0.5,  0.5, -0.5},
-		{-0.5,  -0.5, -0.5},
-		{-0.5,  -0.5, 0.5},
-
-		{-0.5,  -0.5, 0.5},
-		{-0.5,  0.5, 0.5},
-		{-0.5,  0.5, -0.5},
-
-		// right face
-		{0.5,  -0.5, 0.5},
-		{0.5,  -0.5, -0.5},
-		{0.5,  0.5, -0.5},
-
-		{0.5,  0.5, -0.5},
-		{0.5,  0.5, 0.5},
-		{0.5,  -0.5, 0.5},
-
-		// top face
-		{-0.5,  0.5,  0.5},
-		{0.5,  0.5,  -0.5},
-		{-0.5,  0.5,  -0.5},
-
-		{-0.5,  0.5,  0.5},
-		{0.5,  0.5,  0.5},
-		{0.5,  0.5,  -0.5},
-
-		// bottom face
-		{-0.5,  -0.5,  -0.5},
-		{0.5,  -0.5,  -0.5},
-		{-0.5,  -0.5,  0.5},
-
-		{0.5,  -0.5,  -0.5},
-		{0.5,  -0.5,  0.5},
-		{-0.5,  -0.5,  0.5},
-	};
-	int vert_count = 36;*/
-
-
-	mat4 model_matrix = gen_transformation_matrix(state->model_position, state->model_rotation, VEC3(1,1,1));
+	mat4 monkey_matrix = gen_transformation_matrix(state->model_position, state->model_rotation, VEC3(1,1,1));
+	mat4 cube_matrix = gen_transformation_matrix(VEC3(0, -2, 0), VEC3(0,0,0), VEC3(10,1,10));
 	mat4 camera_matrix = gen_inverse_transformation_matrix(state->camera_position, state->camera_rotation, VEC3(1,1,1));
 	mat4 perspective_matrix = gen_perspective_matrix(3.141/2/2, (float)state->width/state->height, 1, 10);
-	mat4 perspective_camera_model_matrix = m4_m4_mul(perspective_matrix, m4_m4_mul(camera_matrix, model_matrix));
+	mat4 perspective_camera_monkey_matrix = m4_m4_mul(perspective_matrix, m4_m4_mul(camera_matrix, monkey_matrix));
+	mat4 perspective_camera_cube_matrix = m4_m4_mul(perspective_matrix, m4_m4_mul(camera_matrix, cube_matrix));
 
 	
 	vec2 screen_dimensions = VEC2(state->screen_texture->w-1, state->screen_texture->h-1);
-	for(int i = 0; i < state->vert_count; i+=3) {
+	for(int i = 0; i < state->monkey.vertex_count; i+=3) {
 
 		vertex a, b, c;
-		a.position = VEC4_V3(state->vert_data[0 + i], 1);
-		b.position = VEC4_V3(state->vert_data[1 + i], 1);
-		c.position = VEC4_V3(state->vert_data[2 + i], 1);
+		a.position = VEC4_V3(state->monkey.vertex_data[0 + i], 1);
+		b.position = VEC4_V3(state->monkey.vertex_data[1 + i], 1);
+		c.position = VEC4_V3(state->monkey.vertex_data[2 + i], 1);
 
-		a.normal = state->normal_data[0 + i];
-		b.normal = state->normal_data[1 + i];
-		c.normal = state->normal_data[2 + i];
+		a.normal = state->monkey.normal_data[0 + i];
+		b.normal = state->monkey.normal_data[1 + i];
+		c.normal = state->monkey.normal_data[2 + i];
 
-		a.uv = state->coord_data[0 + i];
-		b.uv = state->coord_data[1 + i];
-		c.uv = state->coord_data[2 + i];
-		draw_triangle(a, b, c, perspective_camera_model_matrix, model_matrix, screen_dimensions, state->depth_buffer, state->width * sizeof(float), pixels, pitch);
+		a.uv = state->monkey.uv_data[0 + i];
+		b.uv = state->monkey.uv_data[1 + i];
+		c.uv = state->monkey.uv_data[2 + i];
+		draw_triangle(a, b, c, perspective_camera_monkey_matrix, monkey_matrix, screen_dimensions, state->depth_buffer, state->width * sizeof(float), pixels, pitch);
+	}
+
+	for(int i = 0; i < state->cube.vertex_count; i+=3) {
+
+		vertex a, b, c;
+		a.position = VEC4_V3(state->cube.vertex_data[0 + i], 1);
+		b.position = VEC4_V3(state->cube.vertex_data[1 + i], 1);
+		c.position = VEC4_V3(state->cube.vertex_data[2 + i], 1);
+
+		a.normal = state->cube.normal_data[0 + i];
+		b.normal = state->cube.normal_data[1 + i];
+		c.normal = state->cube.normal_data[2 + i];
+
+		a.uv = state->cube.uv_data[0 + i];
+		b.uv = state->cube.uv_data[1 + i];
+		c.uv = state->cube.uv_data[2 + i];
+		draw_triangle(a, b, c, perspective_camera_cube_matrix, cube_matrix, screen_dimensions, state->depth_buffer, state->width * sizeof(float), pixels, pitch);
 	}
 
 	SDL_UnlockTexture(state->screen_texture);
