@@ -59,8 +59,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		goto terminate;
 	}
 
-	state->width = 400;
-	state->height = 300;
+	state->width = 200;
+	state->height = 150;
 
 	if(!SDL_CreateWindowAndRenderer("rasterizer", state->width * PIXEL_REDUCTION, state->height * PIXEL_REDUCTION, SDL_WINDOW_RESIZABLE, &state->window, &state->renderer)) {
 		fprintf(stderr, "Failed to create SDL3 window or renderer: %s\n", SDL_GetError());
