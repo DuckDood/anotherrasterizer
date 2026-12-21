@@ -3,11 +3,11 @@
 ![Suzanne, the blender monkey](screenshot.png)
 
 ## Features
-    * True 3D rendering
-    * OBJ parser
-    * Normals and UVs
-    * Perspective correction
-    * near plane clipping
+* True 3D rendering
+* OBJ parser
+* Normals and UVs
+* Perspective correction
+* near plane clipping
 
 
 ## Try it out
