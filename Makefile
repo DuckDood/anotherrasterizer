@@ -17,41 +17,41 @@ endif
 
 obj/main.c.o: src/main.c 
 ifeq (${OSMODE}, l)
-	${CC} src/main.c -c -o obj/main.c.o -Iinclude
+	${CC} src/main.c -c -o obj/main.c.o -Iinclude -O3 -g
 else
-	${CC} src/main.c -c -o obj/main.c.o -Iinclude
+	${CC} src/main.c -c -o obj/main.c.o -Iinclude -O3 -g
 endif
 
 
 obj/vector.c.o: src/vector.c 
 ifeq (${OSMODE}, l)
-	${CC} src/vector.c -c -o obj/vector.c.o -Iinclude
+	${CC} src/vector.c -c -o obj/vector.c.o -Iinclude -O3 -g
 else
-	${CC} src/vector.c -c -o obj/vector.c.o -Iinclude
+	${CC} src/vector.c -c -o obj/vector.c.o -Iinclude -O3 -g
 endif
 
 
 obj/triangle.c.o: src/triangle.c 
 ifeq (${OSMODE}, l)
-	${CC} src/triangle.c -c -o obj/triangle.c.o -Iinclude
+	${CC} src/triangle.c -c -o obj/triangle.c.o -Iinclude -O3 -g
 else
-	${CC} src/triangle.c -c -o obj/triangle.c.o -Iinclude
+	${CC} src/triangle.c -c -o obj/triangle.c.o -Iinclude -O3 -g
 endif
 
 
 obj/parser.c.o: src/parser.c 
 ifeq (${OSMODE}, l)
-	${CC} src/parser.c -c -o obj/parser.c.o -Iinclude
+	${CC} src/parser.c -c -o obj/parser.c.o -Iinclude -O3 -g
 else
-	${CC} src/parser.c -c -o obj/parser.c.o -Iinclude
+	${CC} src/parser.c -c -o obj/parser.c.o -Iinclude -O3 -g
 endif
 
 
 build/rasterizer: obj/main.c.o obj/vector.c.o obj/triangle.c.o obj/parser.c.o 
 ifeq (${OSMODE}, l)
-	${CC} obj/main.c.o obj/vector.c.o obj/triangle.c.o obj/parser.c.o -o build/rasterizer -lm -lSDL3
+	${CC} obj/main.c.o obj/vector.c.o obj/triangle.c.o obj/parser.c.o -o build/rasterizer -lm -lSDL3 -g
 else
-	${CC} obj/main.c.o obj/vector.c.o obj/triangle.c.o obj/parser.c.o -o build/rasterizer -lm -lSDL3
+	${CC} obj/main.c.o obj/vector.c.o obj/triangle.c.o obj/parser.c.o -o build/rasterizer -lm -lSDL3 -g
 endif
 
 
@@ -64,24 +64,24 @@ clean:
 gencommands:
 	mkdir emmgtemp
 ifeq (${OSMODE}, l)
-	clang src/main.c  -Iinclude -MJ emmgtemp/0.json -fsyntax-only
+	clang src/main.c  -Iinclude -O3 -g -MJ emmgtemp/0.json -fsyntax-only
 else
-	clang src/main.c  -Iinclude -MJ emmgtemp/0.json -fsyntax-only
+	clang src/main.c  -Iinclude -O3 -g -MJ emmgtemp/0.json -fsyntax-only
 endif
 ifeq (${OSMODE}, l)
-	clang src/vector.c  -Iinclude -MJ emmgtemp/1.json -fsyntax-only
+	clang src/vector.c  -Iinclude -O3 -g -MJ emmgtemp/1.json -fsyntax-only
 else
-	clang src/vector.c  -Iinclude -MJ emmgtemp/1.json -fsyntax-only
+	clang src/vector.c  -Iinclude -O3 -g -MJ emmgtemp/1.json -fsyntax-only
 endif
 ifeq (${OSMODE}, l)
-	clang src/triangle.c  -Iinclude -MJ emmgtemp/2.json -fsyntax-only
+	clang src/triangle.c  -Iinclude -O3 -g -MJ emmgtemp/2.json -fsyntax-only
 else
-	clang src/triangle.c  -Iinclude -MJ emmgtemp/2.json -fsyntax-only
+	clang src/triangle.c  -Iinclude -O3 -g -MJ emmgtemp/2.json -fsyntax-only
 endif
 ifeq (${OSMODE}, l)
-	clang src/parser.c  -Iinclude -MJ emmgtemp/3.json -fsyntax-only
+	clang src/parser.c  -Iinclude -O3 -g -MJ emmgtemp/3.json -fsyntax-only
 else
-	clang src/parser.c  -Iinclude -MJ emmgtemp/3.json -fsyntax-only
+	clang src/parser.c  -Iinclude -O3 -g -MJ emmgtemp/3.json -fsyntax-only
 endif
 # not cross platform here sad i think
 	echo [ > emmgtemp/[

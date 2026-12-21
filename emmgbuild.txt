@@ -6,8 +6,13 @@ linker ${CC}
 
 srcflag -Iinclude
 
+srcflag -O3
+srcflag -g
+
 buildflag -lm
 buildflag -lSDL3
+
+buildflag -g
 
 src main.c
 src vector.c
