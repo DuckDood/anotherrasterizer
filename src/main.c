@@ -267,177 +267,22 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	mat4 perspective_camera_model_matrix = m4_m4_mul(perspective_matrix, m4_m4_mul(camera_matrix, model_matrix));
 
 	
+	vec2 screen_dimensions = VEC2(state->screen_texture->w-1, state->screen_texture->h-1);
 	for(int i = 0; i < state->vert_count; i+=3) {
 
-		vec2 screen_dimensions = VEC2(state->screen_texture->w-1, state->screen_texture->h-1);
+		vertex a, b, c;
+		a.position = VEC4_V3(state->vert_data[0 + i], 1);
+		b.position = VEC4_V3(state->vert_data[1 + i], 1);
+		c.position = VEC4_V3(state->vert_data[2 + i], 1);
 
-		vec4 transformed_vertex1 = m4_v4_mul(perspective_camera_model_matrix,VEC4_V3(state->vert_data[i + 0], 1));
-		vec4 transformed_vertex2 = m4_v4_mul(perspective_camera_model_matrix,VEC4_V3(state->vert_data[i + 1], 1));
-		vec4 transformed_vertex3 = m4_v4_mul(perspective_camera_model_matrix,VEC4_V3(state->vert_data[i + 2], 1));
+		a.normal = state->normal_data[0 + i];
+		b.normal = state->normal_data[1 + i];
+		c.normal = state->normal_data[2 + i];
 
-		// https://stackoverflow.com/questions/9120032/determine-winding-of-a-2d-triangles-after-triangulation
-		vec3 cross = CROSS3(VEC3_V2(XY(transformed_vertex2) - XY(transformed_vertex1), 0), VEC3_V2(XY(transformed_vertex3) - XY(transformed_vertex2), 0));
-		if(Z(cross) < 0) continue;
-
-
-		 bool clip_a = false;
-		 bool clip_b = false;
-
-		 int clip_count = 0;
-		
-		 if(Z(transformed_vertex1) < -W(transformed_vertex1)) {
-			clip_a = true;
-			clip_count++;
-		 }
-		 if(Z(transformed_vertex2) < -W(transformed_vertex2)) {
-			clip_b = true;
-			clip_count++;
-
-		 }
-		 if(Z(transformed_vertex3) < -W(transformed_vertex3)) {
-			clip_count++;
-		 }
-
-		 //if(clip_count >= 3) continue;
-
-		 vec4 clipped_positions[6];
-		 vec4 clipped_normals[6];
-		 vec2 clipped_coords[6];
-		 int tri_count = 0;
-
-		 switch(clip_count) {
-			case 0:
-				tri_count = 1;
-				clipped_positions[0] = transformed_vertex1;
-				clipped_normals[0] = state->normal_data[i];
-				clipped_coords[0] = state->coord_data[i];
-
-				clipped_positions[1] = transformed_vertex2;
-				clipped_normals[1] = state->normal_data[i + 1];
-				clipped_coords[1] = state->coord_data[i + 1];
-
-				clipped_positions[2] = transformed_vertex3;
-				clipped_normals[2] = state->normal_data[i + 2];
-				clipped_coords[2] = state->coord_data[i + 2];
-				break;
-
-			case 1:
-				{
-					tri_count = 2;
-					// https://stackoverflow.com/questions/74911430/how-can-i-near-clip-vertices-in-homogenous-clip-space-w-xyz-w
-					// https://www.youtube.com/watch?v=yyJ-hdISgnw
-					vec4 src = clip_a? transformed_vertex1 : clip_b? transformed_vertex2 : transformed_vertex3;
-					vec4 dst2 = clip_a? transformed_vertex2 : transformed_vertex1;
-					vec4 dst1 = clip_a? transformed_vertex3 : clip_b? transformed_vertex3 : transformed_vertex2;
-
-					vec2 src_coord = clip_a? state->coord_data[i + 0] : clip_b? state->coord_data[i + 1] : state->coord_data[i + 2];
-					vec2 dst2_coord = clip_a? state->coord_data[i + 1] : state->coord_data[i + 0];
-					vec2 dst1_coord = clip_a? state->coord_data[i + 2] : clip_b? state->coord_data[i + 2] : state->coord_data[i + 1];
-
-					vec4 src_normal = clip_a? state->normal_data[i + 0] : clip_b? state->normal_data[i + 1] : state->normal_data[i + 2];
-					vec4 dst2_normal = clip_a? state->normal_data[i + 1] : state->normal_data[i + 0];
-					vec4 dst1_normal = clip_a? state->normal_data[i + 2] : clip_b? state->normal_data[i + 2] : state->normal_data[i + 1];
-
-					float d1 = Z(src) - (-W(src));
-					float d2 = Z(dst1) - (-W(dst1));
-
-					float t1 = d1/(d1-d2);
-
-					d2 = Z(dst2) - (-W(dst2));
-
-					float t2 = d1/(d1-d2);
-
-					clipped_positions[2] = src + (dst1-src) * t1;
-					clipped_positions[1] = src + (dst2-src) * t2;
-					clipped_positions[0] = dst2;
-
-					clipped_positions[5] = dst2;
-					clipped_positions[4] = dst1;
-					clipped_positions[3] = src + (dst1-src) * t1;
-
-					clipped_coords[2] = src_coord + (dst1_coord-src_coord) * t1;
-					clipped_coords[1] = src_coord + (dst2_coord-src_coord) * t2;
-					clipped_coords[0] = dst2_coord;
-
-					clipped_coords[5] = dst2_coord;
-					clipped_coords[4] = dst1_coord;
-					clipped_coords[3] = src_coord + (dst1_coord-src_coord) * t1;
-
-					clipped_normals[2] = src_normal + (dst1_normal-src_normal) * t1;
-					clipped_normals[1] = src_normal + (dst2_normal-src_normal) * t2;
-					clipped_normals[0] = dst2_normal;
-
-					clipped_normals[5] = dst2_normal;
-					clipped_normals[4] = dst1_normal;
-					clipped_normals[3] = src_normal + (dst1_normal-src_normal) * t1;
-				}
-				break;
-
-			case 2:
-				{
-					tri_count = 1;
-					vec4 dst = clip_a? clip_b? transformed_vertex3 : transformed_vertex2 : transformed_vertex1;
-					vec4 src1 = clip_a? transformed_vertex1 : clip_b? transformed_vertex2 : transformed_vertex3;
-					vec4 src2 = clip_a? clip_b? transformed_vertex2 : transformed_vertex3 : clip_b? transformed_vertex3 : transformed_vertex1;
-
-					vec2 dst_coord = clip_a? clip_b? state->coord_data[i + 2] : state->coord_data[i + 1] : state->coord_data[i + 0];
-					vec2 src1_coord = clip_a? state->coord_data[i + 0] : clip_b? state->coord_data[i + 1] : state->coord_data[i + 2];
-					vec2 src2_coord = clip_a? clip_b? state->coord_data[i + 1] : state->coord_data[i + 2] : clip_b? state->coord_data[i + 2] : state->coord_data[i + 0];
-
-					vec4 dst_normal = clip_a? clip_b? state->normal_data[i + 2] : state->normal_data[i + 1] : state->normal_data[i + 0];
-					vec4 src1_normal = clip_a? state->normal_data[i + 0] : clip_b? state->normal_data[i + 1] : state->normal_data[i + 2];
-					vec4 src2_normal = clip_a? clip_b? state->normal_data[i + 1] : state->normal_data[i + 2] : clip_b? state->normal_data[i + 2] : state->normal_data[i + 0];
-
-
-					float d1 = Z(src1) - (-W(src1));
-					float d2 = Z(dst) - (-W(dst));
-
-					float t1 = d1/(d1-d2);
-
-					d1 = Z(src2) - (-W(src2));
-
-					float t2 = d1/(d1-d2);
-
-					clipped_positions[0] = dst;
-					clipped_positions[1] = src1 + (dst-src1) * t1;
-					clipped_positions[2] = src2 + (dst-src2) * t2;
-
-					clipped_coords[0] = dst_coord;
-					clipped_coords[1] = src1_coord + (dst_coord-src1_coord) * t1;
-					clipped_coords[2] = src2_coord + (dst_coord-src2_coord) * t2;
-
-					clipped_normals[0] = dst_normal;
-					clipped_normals[1] = src1_normal + (dst_normal-src1_normal) * t1;
-					clipped_normals[2] = src2_normal + (dst_normal-src2_normal) * t2;
-				}
-				break;
-			default: continue;
-
-		 }
-		 
-
-
-		for(int i = 0; i < tri_count * 3; ++i) {
-			float pre_div_w = 1/W(clipped_positions[i]);
-			clipped_positions[i] *= pre_div_w;
-			W(clipped_positions[i]) = pre_div_w;
-		}
-
-		for(int i = 0; i < tri_count; ++i) {
-			vertex a, b, c;
-			a.position = clipped_positions[0 + i * 3];
-			b.position = clipped_positions[1 + i * 3];
-			c.position = clipped_positions[2 + i * 3];
-
-			a.normal = clipped_normals[0 + i * 3];
-			b.normal = clipped_normals[1 + i * 3];
-			c.normal = clipped_normals[2 + i * 3];
-
-			a.uv = clipped_coords[0 + i * 3];
-			b.uv = clipped_coords[1 + i * 3];
-			c.uv = clipped_coords[2 + i * 3];
-			rasterize_triangle(a, b, c, model_matrix, screen_dimensions, state->depth_buffer, state->width * sizeof(float), pixels, pitch);
-		}
+		a.uv = state->coord_data[0 + i];
+		b.uv = state->coord_data[1 + i];
+		c.uv = state->coord_data[2 + i];
+		draw_triangle(a, b, c, perspective_camera_model_matrix, model_matrix, screen_dimensions, state->depth_buffer, state->width * sizeof(float), pixels, pitch);
 	}
 
 	SDL_UnlockTexture(state->screen_texture);
