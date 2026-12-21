@@ -135,6 +135,12 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 				SDL_GetWindowSize(state->window, NULL, &y_size);
 				X(state->camera_rotation) -= event->motion.yrel / y_size;
 				Y(state->camera_rotation) -= event->motion.xrel / y_size;
+				if(X(state->camera_rotation) > 3.141/2) {
+					X(state->camera_rotation) = 3.141/2;
+				}
+				if(X(state->camera_rotation) < -3.141/2) {
+					X(state->camera_rotation) = -3.141/2;
+				}
 			}
 			break;
 		case SDL_EVENT_WINDOW_RESIZED:
